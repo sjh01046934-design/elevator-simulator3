@@ -397,8 +397,14 @@ function openUtilModal(type) {
 
 document.getElementById('headerRecentBtn').onclick = () => openUtilModal('recent');
 document.getElementById('headerFavBtn').onclick = () => openUtilModal('fav');
-document.getElementById('utilCloseBtn').onclick = () => utilModal.style.display = 'none';
-utilModal.onclick = (e) => { if(e.target === utilModal) utilModal.style.display = 'none'; }
+function closeUtil(){
+  const mic=document.getElementById('aiMicBtn'); if(mic && mic.classList.contains('listening')) mic.click();
+  utilModal.style.display='none';
+  if(history.state && history.state.aiPop) history.back();   // AI 검색창용으로 쌓은 기록 정리
+}
+window.addEventListener('popstate',()=>{ if(utilModal.style.display==='flex' && currentUtilType==='ai'){ const mic=document.getElementById('aiMicBtn'); if(mic&&mic.classList.contains('listening')) mic.click(); utilModal.style.display='none'; } });
+document.getElementById('utilCloseBtn').onclick = closeUtil;
+utilModal.onclick = (e) => { if(e.target === utilModal) closeUtil(); }
 
 utilClearBtn.onclick = () => {
   const isCriteria = document.getElementById('criteria').classList.contains('active');
@@ -456,7 +462,7 @@ function initVoiceSearch(btnId, statusId, inputEl, type, renderFn1, renderFn2) {
     let final="", interim="";
     for(let i=e.resultIndex; i<e.results.length; i++) e.results[i].isFinal ? final+=e.results[i][0].transcript : interim+=e.results[i][0].transcript;
     inputEl.value = (final||interim||"").trim();
-    if(type==='criteria'){ if(final){ status.textContent=`인식됨: ${final.trim()}`; addRecentSearch(type, final.trim()); utilModal.style.display='none'; runNL(final.trim()); } return; }
+    if(type==='criteria'){ if(final){ status.textContent=`인식됨: ${final.trim()}`; addRecentSearch(type, final.trim()); closeUtil(); runNL(final.trim()); } return; }
     if(renderFn1) renderFn1();
     if(renderFn2) renderFn2();
     if(final){
@@ -867,7 +873,7 @@ function applyUrlState(){
 function findByKey(fk){ return DATA.find(i=>getCriteriaFavoriteKey(i)===fk) || nl.items.find(i=>getCriteriaFavoriteKey(i)===fk); }
 document.addEventListener('click',e=>{
   const ex=e.target.closest('[data-nl-example]'), tg=e.target.closest('[data-nl-toggle]'), cl=e.target.closest('[data-nl-clear]'), lk=e.target.closest('[data-nl-link]'), cp=e.target.closest('[data-copy]'), hs=e.target.closest('[data-history]');
-  if(ex){ utilModal.style.display='none'; runNL(ex.dataset.nlExample); }
+  if(ex){ closeUtil(); runNL(ex.dataset.nlExample); }
   if(tg){ nl.showAll=!nl.showAll; renderResults(); }
   if(cl){
     if(cl.dataset.nlClear==='time'){ nl.yearRange=null; dateEl.value=''; renderResults(); }
@@ -911,12 +917,14 @@ document.getElementById('termBtn').onclick=()=>{
 // --- 음성 검색 연결 ---
 document.getElementById('voiceBtn').onclick=()=>{
   utilTitle.textContent='✨ AI 검색';
-  utilBody.innerHTML=`<div class="ai-pop-row"><input id="aiInput" placeholder="문장으로 물어보세요 (엔터)" autocomplete="off"><button id="aiGo" type="button" class="small-action-btn">검색</button><button id="aiMicBtn" type="button" class="small-action-btn">🎤 말하기</button></div><div id="aiPopStatus" style="font-size:12px;color:var(--muted);min-height:16px;margin-bottom:8px"></div>${aiExamplesHtml()}<div class="nl-note">기준 내용은 AI가 만들지 않고 원문 그대로 보여줍니다. AI는 질문을 이해하고 항목을 찾아주는 역할만 합니다.</div>`;
-  utilClearBtn.parentElement.style.display='none'; currentUtilType='ai'; utilModal.style.display='flex';
-  const inp=document.getElementById('aiInput'), go=()=>{ const v=inp.value.trim(); if(!v) return; addRecentSearch('criteria',v); utilModal.style.display='none'; runNL(v); };
+  utilBody.innerHTML=`<div class="ai-pop-row"><input id="aiInput" placeholder="키보드로 입력하시려면 클릭하세요" autocomplete="off"><button id="aiGo" type="button" class="small-action-btn">검색</button><button id="aiMicBtn" type="button" class="small-action-btn">🎤 말하기</button></div><div id="aiPopStatus" style="font-size:17px;font-weight:900;color:#ef4444;min-height:24px;margin-bottom:10px;text-align:center"></div>${aiExamplesHtml()}<div class="nl-note">기준 내용은 AI가 만들지 않고 원문 그대로 보여줍니다. AI는 질문을 이해하고 항목을 찾아주는 역할만 합니다.</div>`;
+  utilClearBtn.parentElement.style.display='none'; currentUtilType='ai'; utilModal.style.display='flex'; history.pushState({aiPop:1},'');
+  const inp=document.getElementById('aiInput'), go=()=>{ const v=inp.value.trim(); if(!v) return; addRecentSearch('criteria',v); closeUtil(); runNL(v); };
   document.getElementById('aiGo').onclick=go; inp.onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); go(); } };
   initVoiceSearch('aiMicBtn','aiPopStatus',inp,'criteria',null,null);
-  setTimeout(()=>inp.focus(),50);
+  const mic=document.getElementById('aiMicBtn');
+  inp.onfocus=()=>{ if(mic.classList.contains('listening')) mic.click(); };   // 키보드 입력을 시작하면 음성 인식 중지
+  mic.click();   // 팝업이 열리면 바로 음성 인식 시작
 };
 initVoiceSearch('stdVoiceBtn', 'stdVoiceStatus', stdSearch, 'standard', renderStdTree, renderStdList);
 
