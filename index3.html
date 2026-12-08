@@ -204,7 +204,7 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
     </div>
     
     <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px; min-width:0; width:100%; margin-top:4px;">
-      <div style="font-size:11px; color:var(--muted); font-weight:800; padding-right:2px; letter-spacing:-0.5px;">최근 업데이트날짜 : 26.08.27</div>
+      <div style="font-size:11px; color:var(--muted); font-weight:800; padding-right:2px; letter-spacing:-0.5px;">최근 업데이트날짜 : 26.12.08</div>
       <div class="font-controls">
         <button id="headerRecentBtn" type="button" title="최근 검색어">🕒 최근</button>
         <button id="headerFavBtn" type="button" title="즐겨찾기">⭐ 목록</button>
@@ -591,7 +591,7 @@ function renderResults(){
     const app=appliedFor(i), fk=getCriteriaFavoriteKey(i), fav=state.favoriteCriteria.includes(fk), selTitle=sel.has(i.title);
     htmlString += `
       <div class="card ${criteriaCollapseAll?'collapsed':''}" data-favorite-key="${fk}">
-        <div class="card-header"><div class="title">${selTitle?`<span class="selected-title">${highlight(i.title,qRaw)}</span>`:highlight(i.title,qRaw)}${nl.active?(nl.hit.has(i)?'<span class="kw-hit">가장 가까움</span>':(nl.sim&&nl.sim.has(i)?'<span class="kw-miss">비슷한 항목</span>':'<span class="kw-miss">키워드 언급 없음</span>')):''}</div><div class="badge ${app===null?'na':app?'ok':'no'}">${app===null?'📅 허가일 입력':app?'🟩 적용':'🟥 미적용'}<div class="range">${i.from||'—'} ~ ${i.to||'현재'}</div></div></div>
+        <div class="card-header"><div class="title">${selTitle?`<span class="selected-title">${highlight(i.title,qRaw)}</span>`:highlight(i.title,qRaw)}${nl.active?(nl.hit.has(i)?'<span class="kw-hit">가장 가까움</span>':(nl.sim&&nl.sim.has(i)?'<span class="kw-miss">비슷한 항목</span>':'<span class="kw-miss">키워드 언급 없음</span>')):''}</div><div class="badge ${app===null?'na':app?'ok':'no'}">${app===null?'':app?'🟩 적용':'🟥 미적용'}<div class="range">${i.from||'—'} ~ ${i.to||'현재'}</div></div></div>
         <div class="text-preview">${highlight(i.text.slice(0,100)+'…',qRaw)}</div>
         <div class="row"><div class="text">${highlight(i.text,qRaw)}</div></div>
         <div class="card-image-wrap">${renderImage(i.image)}</div>
