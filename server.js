@@ -25,8 +25,9 @@ JSON만 출력: {"type":..,"year":..,"month":..,"date":..,"keywords":[..],"title
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } })
     });
     const j = await r.json();
+    if (!j.candidates) console.error('GEMINI RESPONSE:', JSON.stringify(j).slice(0, 500));
     res.json(JSON.parse(j.candidates[0].content.parts[0].text));
-  } catch (e) { res.status(500).json({ error: 'parse_failed' }); }
+  } catch (e) { console.error('AITL ERROR:', e.message); res.status(500).json({ error: 'parse_failed' }); }
 });
 
 app.listen(process.env.PORT || 3000);
