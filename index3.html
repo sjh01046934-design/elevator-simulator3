@@ -591,7 +591,7 @@ function renderResults(){
     const app=appliedFor(i), fk=getCriteriaFavoriteKey(i), fav=state.favoriteCriteria.includes(fk), selTitle=sel.has(i.title);
     htmlString += `
       <div class="card ${criteriaCollapseAll?'collapsed':''}" data-favorite-key="${fk}">
-        <div class="card-header"><div class="title">${selTitle?`<span class="selected-title">${highlight(i.title,qRaw)}</span>`:highlight(i.title,qRaw)}${nl.active?(nl.hit.has(i)?'<span class="kw-hit">키워드 포함</span>':'<span class="kw-miss">키워드 언급 없음</span>'):''}</div><div class="badge ${app===null?'na':app?'ok':'no'}">${app===null?'📅 허가일 입력':app?'🟩 적용':'🟥 미적용'}<div class="range">${i.from||'—'} ~ ${i.to||'현재'}</div></div></div>
+        <div class="card-header"><div class="title">${selTitle?`<span class="selected-title">${highlight(i.title,qRaw)}</span>`:highlight(i.title,qRaw)}${nl.active?(nl.hit.has(i)?'<span class="kw-hit">가장 가까움</span>':(nl.sim&&nl.sim.has(i)?'<span class="kw-miss">비슷한 항목</span>':'<span class="kw-miss">키워드 언급 없음</span>')):''}</div><div class="badge ${app===null?'na':app?'ok':'no'}">${app===null?'📅 허가일 입력':app?'🟩 적용':'🟥 미적용'}<div class="range">${i.from||'—'} ~ ${i.to||'현재'}</div></div></div>
         <div class="text-preview">${highlight(i.text.slice(0,100)+'…',qRaw)}</div>
         <div class="row"><div class="text">${highlight(i.text,qRaw)}</div></div>
         <div class="card-image-wrap">${renderImage(i.image)}</div>
@@ -752,11 +752,24 @@ function appliedFor(i){
   if(nl.yearRange){ const [a,b]=nl.yearRange; return (!i.to||new Date(i.to)>=new Date(a)) && (!i.from||new Date(i.from)<=new Date(b)); }
   return null;
 }
+const NL_MAX=10;
 function nlVisible(){
-  if(nl.showAll || !hasTime()) return nl.items.slice().sort((a,b)=>(nl.hit.has(b)-nl.hit.has(a)));
-  const ap=nl.items.filter(i=>appliedFor(i)===true);
-  const h=ap.filter(i=>nl.hit.has(i));
-  return h.length ? h : [];
+  nl.sim=new Set();
+  const ord=t=>{ const k=(nl.order||[]).indexOf(norm(t)); return k<0?99:k; };
+  const rank=(a,b)=>ord(a.title)-ord(b.title);
+  const timed=!(nl.showAll||!hasTime());
+  let hits=nl.items.filter(i=>nl.hit.has(i) && (!timed||appliedFor(i)===true)).sort(rank);
+  if(timed && !hits.length) return [];
+  if(!timed) hits=nl.items.slice().sort((a,b)=>(nl.hit.has(b)-nl.hit.has(a))||rank(a,b));
+  if(!nl.keyword || hits.length>=NL_MAX) return hits;
+  // 가장 가까운 결과를 위에 두고, 비슷한 항목으로 10개까지 채운다
+  const seen=new Set(hits.map(i=>i.label+'||'+i.title));
+  const nk=norm(nl.keyword), sc=i=>{ const tx=norm(i.text||''), tt=norm(i.title||''); return (tt.includes(nk)?60:0)+(tx.includes(nk)?20+Math.min(10,tx.split(nk).length-1):0)+scoreMatch(i.title,nl.keyword)*2; };
+  const sim=DATA.filter(i=>!seen.has(i.label+'||'+i.title) && (!timed||appliedFor(i)===true))
+    .map(i=>({i,s:sc(i)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s);
+  const out=hits.slice(), used=new Set(seen);
+  for(const x of sim){ if(out.length>=NL_MAX) break; const k=x.i.label+'||'+x.i.title; if(used.has(k)) continue; used.add(k); out.push(x.i); nl.sim.add(x.i); }
+  return out;
 }
 function timeLabel(){
   if(dateEl.value) return `건축허가 ${dateEl.value}`;
@@ -783,7 +796,7 @@ async function aiParse(raw){
 async function runNL(raw){ const a=await aiParse(raw); return runNLStruct(a||parseNL(raw)); }
 async function runNLStruct(p){
   if(p.type && p.type!==curType) await setType(p.type,true);
-  nl.ai=!!p.ai; nl.raw=p.raw||''; nl.keyword=p.keyword||''; nl.year=p.year||null; nl.month=p.month||null; nl.showAll=false; nl.yearRange=null;
+  nl.ai=!!p.ai; nl.order=(p.titles||[]).map(norm); nl.raw=p.raw||''; nl.keyword=p.keyword||''; nl.year=p.year||null; nl.month=p.month||null; nl.showAll=false; nl.yearRange=null;
   if(p.date){ dateEl.value=p.date; }
   else if(p.year){
     dateEl.value='';
@@ -830,7 +843,7 @@ function renderNLBar(){
     const multi=Object.values(by).filter(a=>a.length>1).length;
     if(hasTime() && !nl.showAll && multi) if(nl.ai) note+='🤖 AI가 질문과 가장 가까운 검사항목을 골랐습니다. ';
     if(hasTime() && !nl.showAll && multi) note+='※ 선택한 기간 중 기준이 바뀐 조항이 있어 여러 버전이 함께 표시됩니다. 정확한 날짜를 입력하면 하나로 좁혀집니다. ';
-    const miss=vis.filter(i=>!nl.hit.has(i)).length;
+    const miss=vis.filter(i=>!nl.hit.has(i)&&!(nl.sim&&nl.sim.has(i))).length;
     if(miss) note+='※ “키워드 언급 없음” 표시는 같은 조항의 다른 시기 버전입니다(그 시기에는 해당 문구가 없음). ';
   }
   const actions=[];
