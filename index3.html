@@ -598,6 +598,7 @@ function renderResults(){
         <div class="card-toolbar">
           <button type="button" class="small-action-btn ${fav?'starred':''}" data-toggle-favorite="${escapeHtml(fk)}">${fav?'⭐ 해제':'☆ 추가'}</button>
           <button type="button" class="small-action-btn" data-copy="${escapeHtml(fk)}">📋 복사</button>
+          <button type="button" class="small-action-btn" data-share="${escapeHtml(fk)}">📤 공유</button>
           ${histCount(i)>1?`<button type="button" class="small-action-btn" data-history="${escapeHtml(fk)}">🕘 연혁 ${histCount(i)}</button>`:''}
           <button type="button" class="small-action-btn" data-toggle-collapse="criteria">${criteriaCollapseAll?'펼치기':'접기'}</button>
         </div>
@@ -815,7 +816,7 @@ async function runNLStruct(p){
   if(nl.keyword && !nl.items.length){ nl.active=false; }
   else nl.active=true;
   renderTopics(); renderResults();
-  resultsEl.scrollIntoView({behavior:'smooth',block:'start'});
+  setTimeout(()=>{ const t=(!document.getElementById('nlBar').hidden && document.getElementById('nlBar')) || resultsEl; const hh=(document.querySelector('header')||{offsetHeight:0}).offsetHeight; window.scrollTo({top:Math.max(0,t.getBoundingClientRect().top+window.scrollY-hh-8),behavior:'smooth'}); },250);
 }
 function nlEmptyHtml(){
   if(nl.active && !nl.keyword) return '<div class="card"><div class="title">어떤 항목인지 함께 말씀해 주세요</div><div class="text-preview" style="display:block">예) “기어오름방지장치 2015년 기준”, “속도 2013년”</div></div>';
@@ -848,7 +849,6 @@ function renderNLBar(){
   }
   const actions=[];
   if(nl.active && hasTime()) actions.push(`<button type="button" class="small-action-btn" data-nl-toggle="1">${nl.showAll?'해당 시점만 보기':'전체 연혁 보기'}</button>`);
-  actions.push(`<button type="button" class="small-action-btn" data-nl-link="1">🔗 링크 복사</button>`);
   bar.hidden=false;
   bar.innerHTML=`<div class="nl-head">🎤 이렇게 이해했어요</div><div class="nl-chips">${chips.join('')}</div>${note?`<div class="nl-note">${note}</div>`:''}<div class="nl-actions">${actions.join('')}</div>`;
   ex.innerHTML='';
@@ -885,7 +885,7 @@ function applyUrlState(){
 }
 function findByKey(fk){ return DATA.find(i=>getCriteriaFavoriteKey(i)===fk) || nl.items.find(i=>getCriteriaFavoriteKey(i)===fk); }
 document.addEventListener('click',e=>{
-  const ex=e.target.closest('[data-nl-example]'), tg=e.target.closest('[data-nl-toggle]'), cl=e.target.closest('[data-nl-clear]'), lk=e.target.closest('[data-nl-link]'), cp=e.target.closest('[data-copy]'), hs=e.target.closest('[data-history]');
+  const sh=e.target.closest('[data-share]'), ex=e.target.closest('[data-nl-example]'), tg=e.target.closest('[data-nl-toggle]'), cl=e.target.closest('[data-nl-clear]'), lk=e.target.closest('[data-nl-link]'), cp=e.target.closest('[data-copy]'), hs=e.target.closest('[data-history]');
   if(ex){ closeUtil(); runNL(ex.dataset.nlExample); }
   if(tg){ nl.showAll=!nl.showAll; renderResults(); }
   if(cl){
@@ -893,6 +893,14 @@ document.addEventListener('click',e=>{
     else { search.value=''; clearNL(true); renderTopics(); renderResults(); }
   }
   if(lk){ copyText(shareUrl(),'링크를 복사했습니다'); }
+  if(sh){
+    const i=findByKey(sh.dataset.share); if(!i) return;
+    const tn=curType==='escalator'?'에스컬레이터':'엘리베이터', body=(i.text||'').length>600?(i.text.slice(0,600)+' …(이하 생략)'):(i.text||'');
+    const text=`[AI TL · ${tn}] ${i.title}\n적용: ${i.from||'—'} ~ ${i.to||'현재'} (건축허가일 기준)\n\n${body}`;
+    const url=shareUrl();
+    if(navigator.share){ navigator.share({title:`AI TL ${i.title}`,text,url}).catch(()=>{}); }
+    else copyText(text+'\n\n'+url,'공유 내용을 복사했습니다');
+  }
   if(cp){ const i=findByKey(cp.dataset.copy); if(i) copyText(`[${curType==='escalator'?'에스컬레이터':'엘리베이터'}] ${i.title}\n조항: ${i.label||'-'}\n적용: ${i.from||'—'} ~ ${i.to||'현재'} (건축허가일 기준)\n\n${i.text}`,'기준 내용을 복사했습니다'); }
   if(hs){
     const i=findByKey(hs.dataset.history); if(!i) return;
