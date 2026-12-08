@@ -229,8 +229,8 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
             <button type="button" data-type="escalator">에스컬레이터</button>
           </div>
           <div id="refBtns" style="display:none;flex-wrap:wrap;gap:6px;margin-bottom:8px">
-            <button type="button" class="small-action-btn" data-ref="term">📖 용어 및 정의 (3장)</button>
-            <button type="button" class="small-action-btn" data-ref="unit">📐 단위 및 기호 (4장)</button>
+            <button type="button" class="small-action-btn" data-ref="term">📖 용어 및 정의</button>
+            <button type="button" class="small-action-btn" data-ref="unit">📐 단위 및 기호</button>
             <button type="button" class="small-action-btn" data-ref="annex">📑 표 · 부속서</button>
           </div>
           <div style="display:flex; gap:4px; align-items:center;">
@@ -920,7 +920,7 @@ search.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing){ e.pr
 
 
 // ---- 3장 용어 및 정의 보기 (검사기준 검색 결과와 분리) ----
-const REF_TITLE={term:'📖 용어 및 정의 (3장) — 검사기준 아님',unit:'📐 단위 및 기호 (4장) — 검사기준 아님',annex:'📑 표 · 부속서 — 참고자료'};
+const REF_TITLE={term:'📖 용어 및 정의',unit:'📐 단위 및 기호',annex:'📑 표 · 부속서 — 참고자료'};
 function renderRefs(cat,q){
   const nq=norm(q||''), by=new Map();
   REF_DATA[cat].forEach(t=>{ if(!by.has(t.title)) by.set(t.title,[]); by.get(t.title).push(t); });
