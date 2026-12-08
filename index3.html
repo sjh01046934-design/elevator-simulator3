@@ -228,7 +228,11 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
             <button type="button" data-type="elevator" class="active">엘리베이터</button>
             <button type="button" data-type="escalator">에스컬레이터</button>
           </div>
-          <button id="termBtn" type="button" class="small-action-btn" style="display:none;width:auto !important;margin-bottom:8px">📖 용어 및 정의 (3장)</button>
+          <div id="refBtns" style="display:none;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+            <button type="button" class="small-action-btn" data-ref="term">📖 용어 및 정의 (3장)</button>
+            <button type="button" class="small-action-btn" data-ref="unit">📐 단위 및 기호 (4장)</button>
+            <button type="button" class="small-action-btn" data-ref="annex">📑 표 · 부속서</button>
+          </div>
           <div style="display:flex; gap:4px; align-items:center;">
             <input id="search" placeholder="검사항목 or 기준내용 검색">
             <button id="reset" type="button" title="검색어 지우기" style="width:auto !important; padding:0 12px; font-size:14px; height:38px;">✕</button>
@@ -534,13 +538,15 @@ fetch('./data/criteria.json').then(r=>r.json()).then(j=>{
 
 
 // --- 승강기 종류(엘리베이터/에스컬레이터) 전환: 에스컬레이터 데이터는 처음 선택할 때만 불러옴 ---
-const isTermEntry=i=>/^3(\.|$)/.test(i.label||'');   // 3장 '용어 및 정의'는 검사기준이 아니므로 별도 보관
-let TERM_DATA=[];
+const refCat=i=>i.cat||(/^3(\.|$)/.test(i.label||'')?'term':null);   // term=3장 용어, unit=4장 단위·기호, annex=표·부속서 (검사기준 검색에서 제외, 별도 버튼)
+let REF_DATA={term:[],unit:[],annex:[]};
 function applyType(){
   const all = curType==='escalator' ? (ESC_DATA||[]) : ELEV_DATA;
-  TERM_DATA = curType==='escalator' ? all.filter(isTermEntry) : [];
-  const tb=document.getElementById('termBtn'); if(tb) tb.style.display = TERM_DATA.length?'':'none';
-  DATA = curType==='escalator' ? all.filter(i=>!isTermEntry(i)) : all; TITLE_MAP={};
+  REF_DATA={term:[],unit:[],annex:[]};
+  if(curType==='escalator') all.forEach(i=>{ const c=refCat(i); if(c) REF_DATA[c].push(i); });
+  document.querySelectorAll('#refBtns [data-ref]').forEach(b=>b.style.display=REF_DATA[b.dataset.ref].length?'':'none');
+  document.getElementById('refBtns').style.display = (REF_DATA.term.length+REF_DATA.unit.length+REF_DATA.annex.length)?'flex':'none';
+  DATA = curType==='escalator' ? all.filter(i=>!refCat(i)) : all; TITLE_MAP={};
   DATA.forEach(i=>{if(!TITLE_MAP[i.title])TITLE_MAP[i.title]=[]; TITLE_MAP[i.title].push(i);});
   renderTopics(); renderResults();
 }
@@ -914,44 +920,28 @@ search.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing){ e.pr
 
 
 // ---- 3장 용어 및 정의 보기 (검사기준 검색 결과와 분리) ----
-function renderTerms(q){
+const REF_TITLE={term:'📖 용어 및 정의 (3장) — 검사기준 아님',unit:'📐 단위 및 기호 (4장) — 검사기준 아님',annex:'📑 표 · 부속서 — 참고자료'};
+function renderRefs(cat,q){
   const nq=norm(q||''), by=new Map();
-  TERM_DATA.forEach(t=>{ if(!by.has(t.title)) by.set(t.title,[]); by.get(t.title).push(t); });
+  REF_DATA[cat].forEach(t=>{ if(!by.has(t.title)) by.set(t.title,[]); by.get(t.title).push(t); });
   let h='';
   by.forEach((vs,title)=>{
     if(nq && !norm(title+vs.map(v=>v.text).join(' ')).includes(nq)) return;
     vs.sort((a,b)=>(b.from||'0000').localeCompare(a.from||'0000'));
     const cur=dateEl.value?vs.filter(v=>isApplied(dateEl.value,v.from,v.to)):[];
-    h+=`<details class="hist-item ${cur.length?'cur':''}" ${nq&&by.size<4?'open':''}><summary>${escapeHtml(title)} <span style="color:var(--muted);font-weight:600;font-size:11px">${vs[0].label||''}</span></summary>`+
-      vs.map(v=>`<div style="margin-top:8px"><div class="range">${v.from||'—'} ~ ${v.to||'현재'}${cur.includes(v)?' ← 선택한 건축허가일':''}</div><div class="t">${escapeHtml(v.text||'')}</div></div>`).join('')+`</details>`;
+    h+=`<details class="hist-item ${cur.length?'cur':''}" ${(nq&&by.size<4)||by.size===1?'open':''}><summary>${escapeHtml(title)} <span style="color:var(--muted);font-weight:600;font-size:11px">${vs[0].label||''}</span></summary>`+
+      vs.map(v=>`<div style="margin-top:8px"><div class="range">${v.from||'—'} ~ ${v.to||'현재'}${cur.includes(v)?' ← 선택한 건축허가일':''}</div><div class="t">${escapeHtml(v.text||'')}</div>${renderImage(v.image)}</div>`).join('')+`</details>`;
   });
   return h||'<div class="text-preview" style="display:block">검색 결과가 없습니다.</div>';
 }
-document.getElementById('termBtn').onclick=()=>{
-  utilTitle.textContent='📖 용어 및 정의 (3장) — 검사기준 아님';
-  utilBody.innerHTML='<input id="termSearch" placeholder="용어 검색" style="width:100%;margin-bottom:8px"><div id="termList"></div>';
-  const upd=()=>{ document.getElementById('termList').innerHTML=renderTerms(document.getElementById('termSearch').value); };
-  document.getElementById('termSearch').oninput=upd; upd();
-  utilClearBtn.parentElement.style.display='none'; currentUtilType='terms'; utilModal.style.display='flex';
-};
-
-
-// ---- 업데이트 안내 팝업 (업데이트 후 처음 접속 시 1회 + 날짜 눌러 다시 보기) ----
-const UPDATE_VER='26.12.08';
-const UPDATE_NOTES=[
-  ['✨','AI 검색','✨ AI 검색 버튼을 누르고 말하거나 문장으로 물어보세요. 예) “에스컬레이터 속도 15년도 기준 알려줘”'],
-  ['🎯','가까운 순으로 10개','질문과 가장 가까운 검사기준이 맨 위에, 비슷한 항목이 그 아래에 나옵니다. 검색이 끝나면 결과 위치로 자동 이동합니다.'],
-  ['🛗','에스컬레이터 기준','에스컬레이터 검사기준을 건축허가일·연도별로 볼 수 있습니다. 3장 용어 및 정의는 📖 버튼으로 따로 봅니다.'],
-  ['📋','복사 · 📤 공유 · 🕘 연혁','검사기준 카드에서 내용을 복사·공유하고, 시기별 변경 이력을 한눈에 볼 수 있습니다.']
-];
-function showUpdateNotes(){
-  utilTitle.textContent='🆕 업데이트 안내 ('+UPDATE_VER+')';
-  utilBody.innerHTML=UPDATE_NOTES.map(n=>`<div class="hist-item"><div style="font-weight:900;font-size:14px">${n[0]} ${n[1]}</div><div class="t" style="margin-top:6px">${escapeHtml(n[2])}</div></div>`).join('')+'<div class="nl-note" style="text-align:center">상단의 “최근 업데이트날짜”를 누르면 다시 볼 수 있습니다.</div><button id="updNoMore" type="button" class="small-action-btn" style="display:block;margin:10px auto 0;padding:10px 16px;font-size:13px">다시 보지 않기</button>';
-  utilClearBtn.parentElement.style.display='none'; currentUtilType='whatsnew'; utilModal.style.display='flex';
-  document.getElementById('updNoMore').onclick=()=>{ try{ localStorage.setItem('aitl_seen_update',UPDATE_VER); }catch(e){} closeUtil(); toast('다음부터 자동으로 뜨지 않습니다'); };
-}
-document.getElementById('updateInfoBtn').onclick=showUpdateNotes;
-try{ if(localStorage.getItem('aitl_seen_update')!==UPDATE_VER) setTimeout(showUpdateNotes,400); }catch(e){}
+document.getElementById('refBtns').addEventListener('click',e=>{
+  const b=e.target.closest('[data-ref]'); if(!b) return; const cat=b.dataset.ref;
+  utilTitle.textContent=REF_TITLE[cat];
+  utilBody.innerHTML='<input id="refSearch" placeholder="검색" style="width:100%;margin-bottom:8px"><div id="refList"></div>';
+  const upd=()=>{ document.getElementById('refList').innerHTML=renderRefs(cat,document.getElementById('refSearch').value); };
+  document.getElementById('refSearch').oninput=upd; upd();
+  utilClearBtn.parentElement.style.display='none'; currentUtilType='ref'; utilModal.style.display='flex';
+});
 
 // --- 음성 검색 연결 ---
 document.getElementById('voiceBtn').onclick=()=>{
