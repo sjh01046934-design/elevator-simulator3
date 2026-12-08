@@ -148,6 +148,11 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
 #utilModalBody { max-height:40vh; overflow-y:auto; padding:8px 0; }
 
 /* ===== 자연어·음성 검색 / 편의 기능 ===== */
+.ai-btn{width:auto !important;padding:0 14px;height:38px;font-size:14px;font-weight:900;color:#fff !important;border:none !important;border-radius:10px;background:linear-gradient(135deg,#7c3aed,#2563eb) !important;box-shadow:0 0 0 0 rgba(124,58,237,.6);animation:aipulse 2.2s infinite;white-space:nowrap;cursor:pointer}
+@keyframes aipulse{0%{box-shadow:0 0 0 0 rgba(124,58,237,.55)}70%{box-shadow:0 0 0 9px rgba(124,58,237,0)}100%{box-shadow:0 0 0 0 rgba(124,58,237,0)}}
+.ai-btn.listening{background:linear-gradient(135deg,#ef4444,#f97316) !important}
+.ai-pop-row{display:flex;gap:6px;margin-bottom:10px}
+.ai-pop-row input{flex:1}
 #results{scroll-margin-top:150px}
 .nl-bar{margin-top:8px;padding:10px 12px;border:1px solid var(--green);border-radius:12px;background:rgba(25,195,125,.08);font-size:12px;line-height:1.5}
 .nl-bar[hidden]{display:none}
@@ -225,13 +230,12 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
           </div>
           <button id="termBtn" type="button" class="small-action-btn" style="display:none;width:auto !important;margin-bottom:8px">📖 용어 및 정의 (3장)</button>
           <div style="display:flex; gap:4px; align-items:center;">
-            <input id="search" placeholder="검사항목 검색 · 예) 기어오름방지장치 15년도 (엔터)">
+            <input id="search" placeholder="검사항목 or 기준내용 검색">
             <button id="reset" type="button" title="검색어 지우기" style="width:auto !important; padding:0 12px; font-size:14px; height:38px;">✕</button>
-            <button id="voiceBtn" type="button" title="음성으로 검색" style="width:auto !important; padding:0 12px; font-size:14px; height:38px;">🎤</button>
+            <button id="voiceBtn" type="button" title="AI 검색 (말하거나 문장으로 물어보기)" class="ai-btn">✨ AI 검색</button>
           </div>
           <div id="voiceStatus" style="font-size:11px; margin-top:4px; opacity:0.75; color:var(--muted);"></div>
           <div id="nlBar" class="nl-bar" hidden></div>
-          <div id="nlExamples" class="nl-examples"></div>
 
           <label style="margin-top: 10px;">검사항목 선택</label>
           <div class="topics" id="topics"></div>
@@ -452,7 +456,7 @@ function initVoiceSearch(btnId, statusId, inputEl, type, renderFn1, renderFn2) {
     let final="", interim="";
     for(let i=e.resultIndex; i<e.results.length; i++) e.results[i].isFinal ? final+=e.results[i][0].transcript : interim+=e.results[i][0].transcript;
     inputEl.value = (final||interim||"").trim();
-    if(type==='criteria'){ if(final){ status.textContent=`인식됨: ${final.trim()}`; addRecentSearch(type, final.trim()); runNL(final.trim()); } return; }
+    if(type==='criteria'){ if(final){ status.textContent=`인식됨: ${final.trim()}`; addRecentSearch(type, final.trim()); utilModal.style.display='none'; runNL(final.trim()); } return; }
     if(renderFn1) renderFn1();
     if(renderFn2) renderFn2();
     if(final){
@@ -757,7 +761,7 @@ function clearNL(keepDate){
   nl.active=false; nl.items=[]; nl.hit=new Set(); nl.yearRange=null; nl.showAll=false; nl.note='';
   renderNLBar();
 }
-const AI_ENDPOINT='https://ai-tl.onrender.com/api/aitl-parse';
+const AI_ENDPOINT='https://ai-tl.onrender.com/api/aitl-parse';   // 엘리맵 Render 서버(Gemini 키 보관). 주소 바꾸려면 여기만 수정
 async function aiParse(raw){
   const st=document.getElementById('voiceStatus'); if(st) st.textContent='🤖 AI가 문장을 해석하는 중...';
   try{
@@ -805,7 +809,7 @@ function nlEmptyHtml(){
   return '<div class="card"><div class="title">결과 없음</div></div>';
 }
 function renderNLBar(){
-  const bar=document.getElementById('nlBar'), ex=document.getElementById('nlExamples');
+  const bar=document.getElementById('nlBar'), ex={};
   if(!bar) return;
   const show = nl.active || nl.yearRange;
   if(!show){ bar.hidden=true; bar.innerHTML=''; renderExamples(); return; }
@@ -830,14 +834,14 @@ function renderNLBar(){
   bar.innerHTML=`<div class="nl-head">🎤 이렇게 이해했어요</div><div class="nl-chips">${chips.join('')}</div>${note?`<div class="nl-note">${note}</div>`:''}<div class="nl-actions">${actions.join('')}</div>`;
   ex.innerHTML='';
 }
-function renderExamples(){
-  const ex=document.getElementById('nlExamples'); if(!ex) return;
-  if(!DATA.length||search.value.trim()){ ex.innerHTML=''; return; }
+function renderExamples(){ return; }
+function aiExamplesHtml(){
+  if(!DATA.length) return '';
   const titles=[...new Set(DATA.map(i=>(i.title||'').replace(/\(.*?\)\s*$/,'').trim()).filter(t=>t.length>=2&&t.length<=14))];
-  if(titles.length<3){ ex.innerHTML=''; return; }
+  if(titles.length<3) return '';
   const pick=[titles[Math.floor(titles.length*0.15)],titles[Math.floor(titles.length*0.5)],titles[Math.floor(titles.length*0.8)]];
   const years=['2010년','2015년','2020년'], tn=curType==='escalator'?'에스컬레이터':'엘리베이터';
-  ex.innerHTML=`<span class="lbl">이렇게 물어보세요 ›</span>`+pick.map((t,k)=>{ const q=`${tn} ${t} ${years[k]} 기준`; return `<button type="button" class="nl-ex" data-nl-example="${escapeHtml(q)}">${escapeHtml(q)}</button>`; }).join('');
+  return '<div class="nl-examples"><span class="lbl">이렇게 물어보세요 ›</span>'+pick.map((t,k)=>{ const q=`${tn} ${t} ${years[k]} 기준 알려줘`; return `<button type="button" class="nl-ex" data-nl-example="${escapeHtml(q)}">${escapeHtml(q)}</button>`; }).join('')+'</div>';
 }
 function histCount(i){ let n=0; for(const x of DATA) if(x.label===i.label && x.title===i.title) n++; return n; }
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),1600); }
@@ -863,7 +867,7 @@ function applyUrlState(){
 function findByKey(fk){ return DATA.find(i=>getCriteriaFavoriteKey(i)===fk) || nl.items.find(i=>getCriteriaFavoriteKey(i)===fk); }
 document.addEventListener('click',e=>{
   const ex=e.target.closest('[data-nl-example]'), tg=e.target.closest('[data-nl-toggle]'), cl=e.target.closest('[data-nl-clear]'), lk=e.target.closest('[data-nl-link]'), cp=e.target.closest('[data-copy]'), hs=e.target.closest('[data-history]');
-  if(ex){ runNL(ex.dataset.nlExample); }
+  if(ex){ utilModal.style.display='none'; runNL(ex.dataset.nlExample); }
   if(tg){ nl.showAll=!nl.showAll; renderResults(); }
   if(cl){
     if(cl.dataset.nlClear==='time'){ nl.yearRange=null; dateEl.value=''; renderResults(); }
@@ -905,7 +909,15 @@ document.getElementById('termBtn').onclick=()=>{
 };
 
 // --- 음성 검색 연결 ---
-initVoiceSearch('voiceBtn', 'voiceStatus', search, 'criteria', renderTopics, renderResults);
+document.getElementById('voiceBtn').onclick=()=>{
+  utilTitle.textContent='✨ AI 검색';
+  utilBody.innerHTML=`<div class="ai-pop-row"><input id="aiInput" placeholder="문장으로 물어보세요 (엔터)" autocomplete="off"><button id="aiGo" type="button" class="small-action-btn">검색</button><button id="aiMicBtn" type="button" class="small-action-btn">🎤 말하기</button></div><div id="aiPopStatus" style="font-size:12px;color:var(--muted);min-height:16px;margin-bottom:8px"></div>${aiExamplesHtml()}<div class="nl-note">기준 내용은 AI가 만들지 않고 원문 그대로 보여줍니다. AI는 질문을 이해하고 항목을 찾아주는 역할만 합니다.</div>`;
+  utilClearBtn.parentElement.style.display='none'; currentUtilType='ai'; utilModal.style.display='flex';
+  const inp=document.getElementById('aiInput'), go=()=>{ const v=inp.value.trim(); if(!v) return; addRecentSearch('criteria',v); utilModal.style.display='none'; runNL(v); };
+  document.getElementById('aiGo').onclick=go; inp.onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); go(); } };
+  initVoiceSearch('aiMicBtn','aiPopStatus',inp,'criteria',null,null);
+  setTimeout(()=>inp.focus(),50);
+};
 initVoiceSearch('stdVoiceBtn', 'stdVoiceStatus', stdSearch, 'standard', renderStdTree, renderStdList);
 
 const bTop=document.getElementById('backToTopBtn');
