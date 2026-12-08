@@ -568,12 +568,10 @@ function renderTopics(){
   if(!topicsEl) return; 
   const q=norm(search.value), ts=Object.keys(TITLE_MAP);
   let show = q ? ts.map(t=>({t,s:scoreMatch(t,search.value),p:passFilter(t,search.value)})).filter(x=>x.p||x.s>0).sort((a,b)=>b.s-a.s||a.t.localeCompare(b.t,'ko')).slice(0,200).map(x=>x.t) : ts;
-  const chk=new Set([...topicsEl.querySelectorAll('input:checked')].map(c=>c.value));   // 체크된 항목은 맨 위에 표시
-  if(chk.size) show=[...show.filter(t=>chk.has(t)),...show.filter(t=>!chk.has(t))];
   
   // DOM 최적화
   topicsEl.innerHTML = show.map(t => 
-    `<label class="topic"><input type="checkbox" value="${t}" ${chk.has(t)?'checked':''} onchange="renderTopics();renderResults()"><span>${highlight(t,search.value)}</span></label>`
+    `<label class="topic"><input type="checkbox" value="${t}" onchange="renderResults()"><span>${highlight(t,search.value)}</span></label>`
   ).join('');
 }
 
