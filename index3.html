@@ -204,7 +204,7 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
     </div>
     
     <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px; min-width:0; width:100%; margin-top:4px;">
-      <div style="font-size:11px; color:var(--muted); font-weight:800; padding-right:2px; letter-spacing:-0.5px;">최근 업데이트날짜 : 26.12.08</div>
+      <div id="updateInfoBtn" style="font-size:11px; color:var(--muted); font-weight:800; padding-right:2px; letter-spacing:-0.5px; cursor:pointer; text-decoration:underline;" title="업데이트 내용 보기">최근 업데이트날짜 : 26.12.08</div>
       <div class="font-controls">
         <button id="headerRecentBtn" type="button" title="최근 검색어">🕒 최근</button>
         <button id="headerFavBtn" type="button" title="즐겨찾기">⭐ 목록</button>
@@ -934,6 +934,24 @@ document.getElementById('termBtn').onclick=()=>{
   document.getElementById('termSearch').oninput=upd; upd();
   utilClearBtn.parentElement.style.display='none'; currentUtilType='terms'; utilModal.style.display='flex';
 };
+
+
+// ---- 업데이트 안내 팝업 (업데이트 후 처음 접속 시 1회 + 날짜 눌러 다시 보기) ----
+const UPDATE_VER='26.12.08';
+const UPDATE_NOTES=[
+  ['✨','AI 검색','✨ AI 검색 버튼을 누르고 말하거나 문장으로 물어보세요. 예) “에스컬레이터 속도 15년도 기준 알려줘”'],
+  ['🎯','가까운 순으로 10개','질문과 가장 가까운 검사기준이 맨 위에, 비슷한 항목이 그 아래에 나옵니다. 검색이 끝나면 결과 위치로 자동 이동합니다.'],
+  ['🛗','에스컬레이터 기준','에스컬레이터 검사기준을 건축허가일·연도별로 볼 수 있습니다. 3장 용어 및 정의는 📖 버튼으로 따로 봅니다.'],
+  ['📋','복사 · 📤 공유 · 🕘 연혁','검사기준 카드에서 내용을 복사·공유하고, 시기별 변경 이력을 한눈에 볼 수 있습니다.']
+];
+function showUpdateNotes(){
+  utilTitle.textContent='🆕 업데이트 안내 ('+UPDATE_VER+')';
+  utilBody.innerHTML=UPDATE_NOTES.map(n=>`<div class="hist-item"><div style="font-weight:900;font-size:14px">${n[0]} ${n[1]}</div><div class="t" style="margin-top:6px">${escapeHtml(n[2])}</div></div>`).join('')+'<div class="nl-note" style="text-align:center">상단의 “최근 업데이트날짜”를 누르면 다시 볼 수 있습니다.</div><button id="updNoMore" type="button" class="small-action-btn" style="display:block;margin:10px auto 0;padding:10px 16px;font-size:13px">다시 보지 않기</button>';
+  utilClearBtn.parentElement.style.display='none'; currentUtilType='whatsnew'; utilModal.style.display='flex';
+  document.getElementById('updNoMore').onclick=()=>{ try{ localStorage.setItem('aitl_seen_update',UPDATE_VER); }catch(e){} closeUtil(); toast('다음부터 자동으로 뜨지 않습니다'); };
+}
+document.getElementById('updateInfoBtn').onclick=showUpdateNotes;
+try{ if(localStorage.getItem('aitl_seen_update')!==UPDATE_VER) setTimeout(showUpdateNotes,400); }catch(e){}
 
 // --- 음성 검색 연결 ---
 document.getElementById('voiceBtn').onclick=()=>{
