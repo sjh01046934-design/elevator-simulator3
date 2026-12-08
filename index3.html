@@ -146,6 +146,29 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
 .ai-title{font-size:16px;font-weight:900;color:var(--green);display:flex;align-items:center;gap:6px;}
 .fb-close{width:auto !important;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--button-bg-soft);color:var(--text);cursor:pointer;font-weight:900;font-size:12px;}
 #utilModalBody { max-height:40vh; overflow-y:auto; padding:8px 0; }
+
+/* ===== 자연어·음성 검색 / 편의 기능 ===== */
+#results{scroll-margin-top:150px}
+.nl-bar{margin-top:8px;padding:10px 12px;border:1px solid var(--green);border-radius:12px;background:rgba(25,195,125,.08);font-size:12px;line-height:1.5}
+.nl-bar[hidden]{display:none}
+.nl-bar .nl-head{font-weight:900;color:var(--green);margin-bottom:6px}
+.nl-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.nl-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--chip-bg);border:1px solid var(--chip-border);font-weight:800;font-size:12px;color:var(--text)}
+.nl-chip button{all:unset;cursor:pointer;color:var(--muted);font-weight:900;padding:0 2px}
+.nl-note{margin-top:6px;color:var(--muted);font-size:12px}
+.nl-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.nl-examples{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.nl-examples .lbl{font-size:11px;color:var(--muted);font-weight:800}
+.nl-ex{width:auto !important;padding:6px 10px;border-radius:999px;border:1px dashed var(--green);background:transparent;color:var(--green);font-size:12px;font-weight:800;cursor:pointer}
+.badge.na{color:var(--muted)}
+.kw-miss{display:inline-block;margin-left:6px;font-size:10px;font-weight:800;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 5px;vertical-align:middle}
+.kw-hit{display:inline-block;margin-left:6px;font-size:10px;font-weight:800;color:var(--green);border:1px solid var(--green);border-radius:6px;padding:1px 5px;vertical-align:middle}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:rgba(20,30,50,.95);color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:800;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+.hist-item{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px;background:var(--card)}
+.hist-item summary{cursor:pointer;font-weight:800;font-size:13px}
+.hist-item.cur{border-color:var(--green)}
+.hist-item .t{white-space:pre-wrap;margin-top:8px;font-size:13px;line-height:1.55}
 </style>
 <style>
 .type-switch{display:flex;gap:6px;margin-bottom:8px}
@@ -200,12 +223,15 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
             <button type="button" data-type="elevator" class="active">엘리베이터</button>
             <button type="button" data-type="escalator">에스컬레이터</button>
           </div>
+          <button id="termBtn" type="button" class="small-action-btn" style="display:none;width:auto !important;margin-bottom:8px">📖 용어 및 정의 (3장)</button>
           <div style="display:flex; gap:4px; align-items:center;">
-            <input id="search" placeholder="검사항목 or 기준내용 검색">
+            <input id="search" placeholder="검사항목 검색 · 예) 기어오름방지장치 15년도 (엔터)">
             <button id="reset" type="button" title="검색어 지우기" style="width:auto !important; padding:0 12px; font-size:14px; height:38px;">✕</button>
             <button id="voiceBtn" type="button" title="음성으로 검색" style="width:auto !important; padding:0 12px; font-size:14px; height:38px;">🎤</button>
           </div>
           <div id="voiceStatus" style="font-size:11px; margin-top:4px; opacity:0.75; color:var(--muted);"></div>
+          <div id="nlBar" class="nl-bar" hidden></div>
+          <div id="nlExamples" class="nl-examples"></div>
 
           <label style="margin-top: 10px;">검사항목 선택</label>
           <div class="topics" id="topics"></div>
@@ -240,6 +266,7 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
   </section>
 </div>
 
+<div id="toast" class="toast"></div>
 <div id="imageModal" class="image-modal" onclick="closeImageModal()"><img id="modalImage" alt=""></div>
 
 <button id="backToTopBtn" type="button">🔍 검색 돌아가기</button>
@@ -263,6 +290,7 @@ let DATA=[], ELEV_DATA=[], ESC_DATA=null, TITLE_MAP={}, currentFontSize=14, curT
 let appliedOnly=false, criteriaCollapseAll=false, stdCollapseAll=false;
 let STD_DATA=[], STD_KEYWORD_MAP={}, stdInitialized=false, stdLoaded=false, stdOpenKeyword=null, stdSelectedTitle=null;
 
+let nl={active:false,items:[],hit:new Set(),keyword:'',year:null,month:null,date:null,yearRange:null,showAll:false,raw:'',note:''};
 const STORAGE_KEYS = { recentCriteria: 'aitl_recent_criteria_searches', favoriteCriteria: 'aitl_favorite_criteria_titles', recentStandard: 'aitl_recent_standard_searches', favoriteStandard: 'aitl_favorite_standard_titles' };
 const state = {
   recentCriteria: loadArray(STORAGE_KEYS.recentCriteria), favoriteCriteria: loadArray(STORAGE_KEYS.favoriteCriteria),
@@ -341,7 +369,7 @@ const getCriteriaFavoriteKey=i=>[i.label||'',i.title||'',i.from||'',i.to||''].jo
 const getStandardFavoriteKey=i=>[i.keyword||'',i.title||'',i.from||'',i.label||''].join('||');
 
 function openUtilModal(type) {
-  currentUtilType = type;
+  currentUtilType = type; utilClearBtn.parentElement.style.display='';
   const isCriteria = document.getElementById('criteria').classList.contains('active');
   
   if(type === 'recent') {
@@ -424,6 +452,7 @@ function initVoiceSearch(btnId, statusId, inputEl, type, renderFn1, renderFn2) {
     let final="", interim="";
     for(let i=e.resultIndex; i<e.results.length; i++) e.results[i].isFinal ? final+=e.results[i][0].transcript : interim+=e.results[i][0].transcript;
     inputEl.value = (final||interim||"").trim();
+    if(type==='criteria'){ if(final){ status.textContent=`인식됨: ${final.trim()}`; addRecentSearch(type, final.trim()); runNL(final.trim()); } return; }
     if(renderFn1) renderFn1();
     if(renderFn2) renderFn2();
     if(final){
@@ -490,28 +519,34 @@ function closeImageModal(){ document.getElementById('imageModal').style.display=
 
 // --- [탭 1] 검사기준 로직 (💡 성능 최적화: innerHTML 누적) ---
 fetch('./data/criteria.json').then(r=>r.json()).then(j=>{
-  ELEV_DATA=j.criteria||[]; applyType(); updateHeaderBtns();
+  ELEV_DATA=j.criteria||[]; applyType(); updateHeaderBtns(); applyUrlState();
 }).catch(()=>resultsEl.innerHTML='<div class="card"><div class="title">데이터 로드 실패</div></div>');
 
 
 // --- 승강기 종류(엘리베이터/에스컬레이터) 전환: 에스컬레이터 데이터는 처음 선택할 때만 불러옴 ---
+const isTermEntry=i=>/^3(\.|$)/.test(i.label||'');   // 3장 '용어 및 정의'는 검사기준이 아니므로 별도 보관
+let TERM_DATA=[];
 function applyType(){
-  DATA = curType==='escalator' ? (ESC_DATA||[]) : ELEV_DATA; TITLE_MAP={};
+  const all = curType==='escalator' ? (ESC_DATA||[]) : ELEV_DATA;
+  TERM_DATA = curType==='escalator' ? all.filter(isTermEntry) : [];
+  const tb=document.getElementById('termBtn'); if(tb) tb.style.display = TERM_DATA.length?'':'none';
+  DATA = curType==='escalator' ? all.filter(i=>!isTermEntry(i)) : all; TITLE_MAP={};
   DATA.forEach(i=>{if(!TITLE_MAP[i.title])TITLE_MAP[i.title]=[]; TITLE_MAP[i.title].push(i);});
   renderTopics(); renderResults();
 }
-document.addEventListener('click',async e=>{
-  const b=e.target.closest('#typeSwitch button'); if(!b) return;
-  curType=b.dataset.type;
-  document.querySelectorAll('#typeSwitch button').forEach(x=>x.classList.toggle('active',x===b));
-  search.value='';
+async function setType(t,keepSearch){
+  curType=t;
+  document.querySelectorAll('#typeSwitch button').forEach(x=>x.classList.toggle('active',x.dataset.type===t));
+  if(!keepSearch) search.value='';
+  clearNL(true);
   if(curType==='escalator' && ESC_DATA===null){
     resultsEl.innerHTML='<div class="card"><div class="title">에스컬레이터 기준 불러오는 중...</div></div>';
     try{ ESC_DATA=(await (await fetch('./data/criteria_escalator.json')).json()).criteria||[]; }
     catch(err){ ESC_DATA=null; resultsEl.innerHTML='<div class="card"><div class="title">에스컬레이터 데이터 로드 실패</div></div>'; return; }
   }
   applyType();
-});
+}
+document.addEventListener('click',e=>{ const b=e.target.closest('#typeSwitch button'); if(b) setType(b.dataset.type); });
 
 function renderTopics(){
   if(!topicsEl) return; 
@@ -528,7 +563,8 @@ function renderResults(){
   if(!resultsEl) return; 
   const sel=new Set([...document.querySelectorAll('#topics input:checked')].map(c=>c.value)), qRaw=search.value.trim(), q=norm(qRaw);
   let mat=[];
-  if(q){
+  if(nl.active){ mat = nlVisible().map(i=>({i})); }
+  else if(q){
     let pool=[]; DATA.forEach((i,idx)=>{ if(passFilter(i.title+" "+i.label+" "+i.text,qRaw)) pool.push({i,idx}); });
     if(!pool.length) DATA.forEach((i,idx)=>pool.push({i,idx}));
     mat = pool.map(x=>({i:x.i, idx:x.idx, t:scoreMatch(x.i.title,qRaw)*2+scoreMatch(x.i.text,qRaw)+scoreMatch(x.i.label,qRaw)})).filter(x=>x.t>0)
@@ -536,32 +572,35 @@ function renderResults(){
   } else if(sel.size) sel.forEach(v=>(TITLE_MAP[v]||[]).forEach(i=>mat.push({i})));
   else if(state.favoriteCriteria.length) state.favoriteCriteria.forEach(fk=>DATA.forEach(i=>{ if(getCriteriaFavoriteKey(i)===fk) mat.push({i}); }));
   
-  if(appliedOnly) mat=mat.filter(({i})=>isApplied(dateEl.value,i.from,i.to));
-  if(!mat.length){ resultsEl.innerHTML=`<div class="card"><div class="title">결과 없음</div></div>`; return; }
+  if(appliedOnly) mat=mat.filter(({i})=>appliedFor(i)===true);
+  if(!mat.length){ resultsEl.innerHTML=nlEmptyHtml(); renderNLBar(); return; }
 
   // DOM 최적화: 한 번에 렌더링
   let htmlString = "";
   mat.forEach(({i})=>{
-    const app=isApplied(dateEl.value,i.from,i.to), fk=getCriteriaFavoriteKey(i), fav=state.favoriteCriteria.includes(fk), selTitle=sel.has(i.title);
+    const app=appliedFor(i), fk=getCriteriaFavoriteKey(i), fav=state.favoriteCriteria.includes(fk), selTitle=sel.has(i.title);
     htmlString += `
       <div class="card ${criteriaCollapseAll?'collapsed':''}" data-favorite-key="${fk}">
-        <div class="card-header"><div class="title">${selTitle?`<span class="selected-title">${highlight(i.title,qRaw)}</span>`:highlight(i.title,qRaw)}</div><div class="badge ${app?'ok':'no'}">${app?'🟩 적용':'🟥 미적용'}<div class="range">${i.from||'—'} ~ ${i.to||'현재'}</div></div></div>
+        <div class="card-header"><div class="title">${selTitle?`<span class="selected-title">${highlight(i.title,qRaw)}</span>`:highlight(i.title,qRaw)}${nl.active?(nl.hit.has(i)?'<span class="kw-hit">키워드 포함</span>':'<span class="kw-miss">키워드 언급 없음</span>'):''}</div><div class="badge ${app===null?'na':app?'ok':'no'}">${app===null?'📅 허가일 입력':app?'🟩 적용':'🟥 미적용'}<div class="range">${i.from||'—'} ~ ${i.to||'현재'}</div></div></div>
         <div class="text-preview">${highlight(i.text.slice(0,100)+'…',qRaw)}</div>
         <div class="row"><div class="text">${highlight(i.text,qRaw)}</div></div>
         <div class="card-image-wrap">${renderImage(i.image)}</div>
         <div class="card-toolbar">
           <button type="button" class="small-action-btn ${fav?'starred':''}" data-toggle-favorite="${escapeHtml(fk)}">${fav?'⭐ 해제':'☆ 추가'}</button>
+          <button type="button" class="small-action-btn" data-copy="${escapeHtml(fk)}">📋 복사</button>
+          ${histCount(i)>1?`<button type="button" class="small-action-btn" data-history="${escapeHtml(fk)}">🕘 연혁 ${histCount(i)}</button>`:''}
           <button type="button" class="small-action-btn" data-toggle-collapse="criteria">${criteriaCollapseAll?'펼치기':'접기'}</button>
         </div>
       </div>`;
   });
   resultsEl.innerHTML = htmlString;
+  renderNLBar();
 }
 const isApplied=(d,f,t)=>{ if(!d)return false; const b=new Date(d); return (!f||b>=new Date(f))&&(!t||b<=new Date(t)); };
 
 // 💡 렉 방지 최적화: 디바운싱(Debouncing) 적용
 let searchTimer, recentTimer;
-search.oninput=()=>{ 
+search.oninput=()=>{ if(nl.active){ nl.active=false; renderNLBar(); } 
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
     renderTopics(); 
@@ -571,7 +610,7 @@ search.oninput=()=>{
   clearTimeout(recentTimer); 
   recentTimer = setTimeout(()=>addRecentSearch('criteria',search.value), 1000); 
 };
-document.getElementById('reset').onclick=()=>{ search.value=''; dateEl.value=''; appliedOnly=false; updateHeaderBtns(); document.querySelectorAll('#topics input').forEach(c=>c.checked=false); renderTopics(); renderResults(); };
+document.getElementById('reset').onclick=()=>{ search.value=''; dateEl.value=''; clearNL(true); appliedOnly=false; updateHeaderBtns(); document.querySelectorAll('#topics input').forEach(c=>c.checked=false); renderTopics(); renderResults(); };
 dateEl.addEventListener('input',renderResults); dateEl.addEventListener('change',renderResults);
 
 // --- [탭 2] 표준화자료 로직 ---
@@ -652,6 +691,218 @@ document.addEventListener('click',e=>{
   if(fst){ toggleFavorite('standard',fst.dataset.toggleStdFavorite); renderStdList(); if(utilModal.style.display==='flex') openUtilModal('fav'); }
   if(sc){ const c=sc.closest('.std-item'); if(c){ c.classList.toggle('collapsed'); sc.textContent=c.classList.contains('collapsed')?'펼치기':'접기'; } }
 });
+
+
+// =====================================================================
+//  자연어·음성 검색 엔진  (예: "에스컬레이터 기어오름방지장치 15년도 기준 알려줘")
+//  문장에서 ① 승강기 종류 ② 건축허가 연도/날짜 ③ 항목 키워드를 뽑아 해당 시점의 기준을 보여준다.
+// =====================================================================
+const STOP_RE=/^(알려(줘|주세요|줄래|주라|줘요)?|보여(줘|주세요|줘요)?|찾아(줘|주세요|줘요)?|검색(해줘|해주세요)?|말해(줘|주세요)?|설명(해줘|해주세요)?|확인(해줘|해주세요)?|해줘|해주세요|주세요|줘|좀|그리고|관련|내용|기준|기준은|기준이|기준을|기준에|건축허가|건축허가일|건축허가분|허가|허가분|적용|적용기준|년도|연도|승강기|검사항목|항목|뭐|뭐야|뭔지|어떻게|무엇|대한|대해|에대한|에대해|에서|해당|있어|있나|있는지|알고싶어|궁금해|궁금합니다|그때|당시|때|의|및)$/;
+function lastDay(y,m){ return new Date(y,m,0).getDate(); }
+const pad2=n=>String(n).padStart(2,'0');
+function fullYear(y){ y=+y; return y<100 ? (y>=70?1900+y:2000+y) : y; }
+function parseNL(raw){
+  let s=' '+String(raw||'').replace(/[?？!。,，]/g,' ')+' ';
+  let type=null;
+  if(/에스컬레이터|에스칼레이터|에스컬|무빙\s*워크|수평\s*보행기/.test(s)) type='escalator';
+  else if(/엘리베이터|엘레베이터|엘리베이타/.test(s)) type='elevator';
+  s=s.replace(/에스컬레이터|에스칼레이터|에스컬|엘리베이터|엘레베이터|엘리베이타/g,' ');
+  let year=null,month=null,day=null,m;
+  if((m=s.match(/(\d{4})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})/))){ year=+m[1]; month=+m[2]; day=+m[3]; s=s.replace(m[0],' '); }
+  else if((m=s.match(/(\d{4})\s*년\s*도?(?:\s*(\d{1,2})\s*월)?(?:\s*(\d{1,2})\s*일)?/)) || (m=s.match(/(?<!\d)(\d{2})\s*년\s*도?(?:\s*(\d{1,2})\s*월)?(?:\s*(\d{1,2})\s*일)?/))){
+    year=fullYear(m[1]); month=m[2]?+m[2]:null; day=(m[2]&&m[3])?+m[3]:null; s=s.replace(m[0],' ');
+  }
+  let date=null;
+  if(year&&month&&day) date=`${year}-${pad2(month)}-${pad2(day)}`;
+  const toks=s.split(/\s+/).filter(Boolean).map(t=>{
+    t=t.replace(/(알려줘요|알려줘|알려주세요|보여줘|보여주세요|찾아줘|찾아주세요|해줘|해주세요|주세요)$/,'');
+    if(t.length>=4){ const r=t.replace(/(에대한|에대해|에서의|으로|의|을|를|은|는|이|가)$/,''); if(r.length>=3) t=r; }
+    return t;
+  }).filter(t=>t && !STOP_RE.test(t));
+  return {type,year,month,date,keyword:toks.join(' ').trim(),raw};
+}
+function nlMatch(keyword){
+  const joined=norm(keyword), toks=keyword.split(/\s+/).filter(Boolean).map(norm);
+  if(!joined) return {items:[],hit:new Set()};
+  const hT=i=>norm((i.title||'')+' '+(i.label||'')), hX=i=>norm(i.text||'');
+  const allT=(h,t)=>t.every(x=>h.includes(x));
+  let hit=DATA.filter(i=>hT(i).includes(joined));
+  if(!hit.length) hit=DATA.filter(i=>allT(hT(i),toks));
+  if(!hit.length) hit=DATA.filter(i=>(hT(i)+hX(i)).includes(joined));
+  if(!hit.length) hit=DATA.filter(i=>allT(hT(i)+hX(i),toks));
+  hit=hit.slice(0,300);
+  // 같은 조항의 다른 시기 버전도 함께 가져온다 (해당 시점 기준을 빠짐없이 보여주기 위해)
+  const keys=new Set(hit.map(i=>i.label+'||'+i.title));
+  const items=DATA.filter(i=>keys.has(i.label+'||'+i.title));
+  return {items,hit:new Set(hit)};
+}
+function hasTime(){ return !!dateEl.value || !!nl.yearRange; }
+function appliedFor(i){
+  if(dateEl.value) return isApplied(dateEl.value,i.from,i.to);
+  if(nl.yearRange){ const [a,b]=nl.yearRange; return (!i.to||new Date(i.to)>=new Date(a)) && (!i.from||new Date(i.from)<=new Date(b)); }
+  return null;
+}
+function nlVisible(){
+  if(nl.showAll || !hasTime()) return nl.items.slice().sort((a,b)=>(nl.hit.has(b)-nl.hit.has(a)));
+  const ap=nl.items.filter(i=>appliedFor(i)===true);
+  const h=ap.filter(i=>nl.hit.has(i));
+  return h.length ? h : [];
+}
+function timeLabel(){
+  if(dateEl.value) return `건축허가 ${dateEl.value}`;
+  if(nl.yearRange){ return nl.month ? `건축허가 ${nl.year}년 ${nl.month}월` : `건축허가 ${nl.year}년`; }
+  return '';
+}
+function clearNL(keepDate){
+  nl.active=false; nl.items=[]; nl.hit=new Set(); nl.yearRange=null; nl.showAll=false; nl.note='';
+  renderNLBar();
+}
+const AI_ENDPOINT='https://ai-tl.onrender.com/api/aitl-parse';
+async function aiParse(raw){
+  const st=document.getElementById('voiceStatus'); if(st) st.textContent='🤖 AI가 문장을 해석하는 중...';
+  try{
+    const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),9000);
+    const titles=[...new Set(DATA.map(i=>i.title))].slice(0,400);
+    const r=await fetch(AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,body:JSON.stringify({text:raw,type:curType,titles})});
+    clearTimeout(to); if(!r.ok) throw new Error(r.status);
+    const j=await r.json(); if(st) st.textContent='';
+    return {type:(j.type==='escalator'||j.type==='elevator')?j.type:null, year:j.year?+j.year:null, month:j.month?+j.month:null, date:/^\d{4}-\d{2}-\d{2}$/.test(j.date||'')?j.date:null,
+      keyword:(j.keywords||[]).join(' ')||'', titles:Array.isArray(j.titles)?j.titles:[], raw, ai:true};
+  }catch(e){ if(st) st.textContent='AI 연결 실패 → 기본 검색으로 처리했어요'; return null; }
+}
+async function runNL(raw){ const a=await aiParse(raw); return runNLStruct(a||parseNL(raw)); }
+async function runNLStruct(p){
+  if(p.type && p.type!==curType) await setType(p.type,true);
+  nl.ai=!!p.ai; nl.raw=p.raw||''; nl.keyword=p.keyword||''; nl.year=p.year||null; nl.month=p.month||null; nl.showAll=false; nl.yearRange=null;
+  if(p.date){ dateEl.value=p.date; }
+  else if(p.year){
+    dateEl.value='';
+    const y=p.year, mo=p.month;
+    nl.yearRange = mo ? [`${y}-${pad2(mo)}-01`,`${y}-${pad2(mo)}-${pad2(lastDay(y,mo))}`] : [`${y}-01-01`,`${y}-12-31`];
+  }
+  search.value=nl.keyword;
+  let r=null;
+  if(p.titles && p.titles.length){
+    const ts=new Set(p.titles.map(norm)), hit=DATA.filter(i=>ts.has(norm(i.title)));
+    if(hit.length){ r={items:DATA.filter(i=>hit.some(h=>h.label===i.label&&h.title===i.title)),hit:new Set(hit)}; nl.keyword=p.keyword||p.titles.join(', '); search.value=nl.keyword; }
+  }
+  if(!r) r=nlMatch(nl.keyword);
+  nl.items=r.items; nl.hit=r.hit;
+  // 키워드가 비었거나 엄밀 일치가 없으면: 키워드 없음 → 안내, 일치 없음 → 기존 유사 검색으로 대체
+  if(nl.keyword && !nl.items.length){ nl.active=false; }
+  else nl.active=true;
+  renderTopics(); renderResults();
+  resultsEl.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function nlEmptyHtml(){
+  if(nl.active && !nl.keyword) return '<div class="card"><div class="title">어떤 항목인지 함께 말씀해 주세요</div><div class="text-preview" style="display:block">예) “기어오름방지장치 2015년 기준”, “속도 2013년”</div></div>';
+  if(nl.active && hasTime() && !nl.showAll){
+    const hf=[...nl.hit].map(i=>i.from).filter(Boolean).sort(), ht=[...nl.hit].map(i=>i.to).filter(Boolean).sort();
+    let msg='해당 시점의 기준에서는 이 키워드가 언급된 조항을 찾지 못했습니다.';
+    if(hf.length && !nl.items.some(i=>nl.hit.has(i)&&!i.from)) msg=`‘${escapeHtml(nl.keyword)}’ 관련 기준은 <b>${hf[0]}</b> 이후 건축허가분부터 있습니다. 그 이전 건축허가분에는 이 키워드가 있는 조항이 없습니다(종전 기준 또는 별도 규정 확인 필요).`;
+    return `<div class="card"><div class="title">${escapeHtml(timeLabel())}: 해당 키워드 기준 없음</div><div class="text-preview" style="display:block">${msg}</div><div class="card-toolbar"><button type="button" class="small-action-btn" data-nl-toggle="1">전체 연혁 보기</button></div></div>`;
+  }
+  return '<div class="card"><div class="title">결과 없음</div></div>';
+}
+function renderNLBar(){
+  const bar=document.getElementById('nlBar'), ex=document.getElementById('nlExamples');
+  if(!bar) return;
+  const show = nl.active || nl.yearRange;
+  if(!show){ bar.hidden=true; bar.innerHTML=''; renderExamples(); return; }
+  const chips=[];
+  chips.push(`<span class="nl-chip">${curType==='escalator'?'🛗 에스컬레이터':'🛗 엘리베이터'}</span>`);
+  if(nl.keyword) chips.push(`<span class="nl-chip">항목: ${escapeHtml(nl.keyword)}<button type="button" data-nl-clear="all" title="지우기">✕</button></span>`);
+  const tl=timeLabel(); if(tl) chips.push(`<span class="nl-chip">${escapeHtml(tl)}<button type="button" data-nl-clear="time" title="시점 해제">✕</button></span>`);
+  let note='';
+  if(nl.active){
+    const vis=nlVisible(), by={};
+    vis.forEach(i=>{ const k=i.label+'||'+i.title; (by[k]=by[k]||[]).push(i); });
+    const multi=Object.values(by).filter(a=>a.length>1).length;
+    if(hasTime() && !nl.showAll && multi) if(nl.ai) note+='🤖 AI가 질문과 가장 가까운 검사항목을 골랐습니다. ';
+    if(hasTime() && !nl.showAll && multi) note+='※ 선택한 기간 중 기준이 바뀐 조항이 있어 여러 버전이 함께 표시됩니다. 정확한 날짜를 입력하면 하나로 좁혀집니다. ';
+    const miss=vis.filter(i=>!nl.hit.has(i)).length;
+    if(miss) note+='※ “키워드 언급 없음” 표시는 같은 조항의 다른 시기 버전입니다(그 시기에는 해당 문구가 없음). ';
+  }
+  const actions=[];
+  if(nl.active && hasTime()) actions.push(`<button type="button" class="small-action-btn" data-nl-toggle="1">${nl.showAll?'해당 시점만 보기':'전체 연혁 보기'}</button>`);
+  actions.push(`<button type="button" class="small-action-btn" data-nl-link="1">🔗 링크 복사</button>`);
+  bar.hidden=false;
+  bar.innerHTML=`<div class="nl-head">🎤 이렇게 이해했어요</div><div class="nl-chips">${chips.join('')}</div>${note?`<div class="nl-note">${note}</div>`:''}<div class="nl-actions">${actions.join('')}</div>`;
+  ex.innerHTML='';
+}
+function renderExamples(){
+  const ex=document.getElementById('nlExamples'); if(!ex) return;
+  if(!DATA.length||search.value.trim()){ ex.innerHTML=''; return; }
+  const titles=[...new Set(DATA.map(i=>(i.title||'').replace(/\(.*?\)\s*$/,'').trim()).filter(t=>t.length>=2&&t.length<=14))];
+  if(titles.length<3){ ex.innerHTML=''; return; }
+  const pick=[titles[Math.floor(titles.length*0.15)],titles[Math.floor(titles.length*0.5)],titles[Math.floor(titles.length*0.8)]];
+  const years=['2010년','2015년','2020년'], tn=curType==='escalator'?'에스컬레이터':'엘리베이터';
+  ex.innerHTML=`<span class="lbl">이렇게 물어보세요 ›</span>`+pick.map((t,k)=>{ const q=`${tn} ${t} ${years[k]} 기준`; return `<button type="button" class="nl-ex" data-nl-example="${escapeHtml(q)}">${escapeHtml(q)}</button>`; }).join('');
+}
+function histCount(i){ let n=0; for(const x of DATA) if(x.label===i.label && x.title===i.title) n++; return n; }
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),1600); }
+async function copyText(txt,okMsg){
+  try{ await navigator.clipboard.writeText(txt); toast(okMsg||'복사했습니다'); }
+  catch(e){ const ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy'); toast(okMsg||'복사했습니다');}catch(_){ toast('복사 실패'); } ta.remove(); }
+}
+function shareUrl(){
+  const u=new URL(location.href); u.search=''; u.hash='';
+  const p=new URLSearchParams();
+  if(curType==='escalator') p.set('t','escalator');
+  const kw=nl.active?nl.keyword:search.value.trim(); if(kw) p.set('q',kw);
+  if(dateEl.value) p.set('d',dateEl.value); else if(nl.yearRange){ p.set('y',nl.year); if(nl.month) p.set('m',nl.month); }
+  u.search=p.toString(); return u.toString();
+}
+function applyUrlState(){
+  const p=new URLSearchParams(location.search);
+  if(![...p.keys()].length) { renderExamples(); return; }
+  const t=p.get('t')==='escalator'?'escalator':null, q=p.get('q')||'', y=p.get('y'), m=p.get('m'), d=p.get('d');
+  const go=()=>runNLStruct({type:t,keyword:q,year:y?+y:(d?+d.slice(0,4):null),month:m?+m:null,date:d||null,raw:q});
+  q ? go() : (t? setType(t) : renderExamples());
+}
+function findByKey(fk){ return DATA.find(i=>getCriteriaFavoriteKey(i)===fk) || nl.items.find(i=>getCriteriaFavoriteKey(i)===fk); }
+document.addEventListener('click',e=>{
+  const ex=e.target.closest('[data-nl-example]'), tg=e.target.closest('[data-nl-toggle]'), cl=e.target.closest('[data-nl-clear]'), lk=e.target.closest('[data-nl-link]'), cp=e.target.closest('[data-copy]'), hs=e.target.closest('[data-history]');
+  if(ex){ runNL(ex.dataset.nlExample); }
+  if(tg){ nl.showAll=!nl.showAll; renderResults(); }
+  if(cl){
+    if(cl.dataset.nlClear==='time'){ nl.yearRange=null; dateEl.value=''; renderResults(); }
+    else { search.value=''; clearNL(true); renderTopics(); renderResults(); }
+  }
+  if(lk){ copyText(shareUrl(),'링크를 복사했습니다'); }
+  if(cp){ const i=findByKey(cp.dataset.copy); if(i) copyText(`[${curType==='escalator'?'에스컬레이터':'엘리베이터'}] ${i.title}\n조항: ${i.label||'-'}\n적용: ${i.from||'—'} ~ ${i.to||'현재'} (건축허가일 기준)\n\n${i.text}`,'기준 내용을 복사했습니다'); }
+  if(hs){
+    const i=findByKey(hs.dataset.history); if(!i) return;
+    const vers=DATA.filter(x=>x.label===i.label && x.title===i.title).sort((a,b)=>(b.from||'0000').localeCompare(a.from||'0000'));
+    utilTitle.textContent='🕘 연혁 — '+(i.title||'');
+    utilBody.innerHTML=vers.map(v=>{ const cur=appliedFor(v)===true; return `<details class="hist-item ${cur?'cur':''}" ${v===i?'open':''}><summary>${v.from||'—'} ~ ${v.to||'현재'}${cur?' ← 선택 시점':''}</summary><div class="t">${escapeHtml(v.text||'')}</div></details>`; }).join('');
+    utilClearBtn.parentElement.style.display='none'; currentUtilType='history'; utilModal.style.display='flex';
+  }
+});
+search.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); const v=search.value.trim(); if(v){ addRecentSearch('criteria',v); runNL(v); } } });
+
+
+// ---- 3장 용어 및 정의 보기 (검사기준 검색 결과와 분리) ----
+function renderTerms(q){
+  const nq=norm(q||''), by=new Map();
+  TERM_DATA.forEach(t=>{ if(!by.has(t.title)) by.set(t.title,[]); by.get(t.title).push(t); });
+  let h='';
+  by.forEach((vs,title)=>{
+    if(nq && !norm(title+vs.map(v=>v.text).join(' ')).includes(nq)) return;
+    vs.sort((a,b)=>(b.from||'0000').localeCompare(a.from||'0000'));
+    const cur=dateEl.value?vs.filter(v=>isApplied(dateEl.value,v.from,v.to)):[];
+    h+=`<details class="hist-item ${cur.length?'cur':''}" ${nq&&by.size<4?'open':''}><summary>${escapeHtml(title)} <span style="color:var(--muted);font-weight:600;font-size:11px">${vs[0].label||''}</span></summary>`+
+      vs.map(v=>`<div style="margin-top:8px"><div class="range">${v.from||'—'} ~ ${v.to||'현재'}${cur.includes(v)?' ← 선택한 건축허가일':''}</div><div class="t">${escapeHtml(v.text||'')}</div></div>`).join('')+`</details>`;
+  });
+  return h||'<div class="text-preview" style="display:block">검색 결과가 없습니다.</div>';
+}
+document.getElementById('termBtn').onclick=()=>{
+  utilTitle.textContent='📖 용어 및 정의 (3장) — 검사기준 아님';
+  utilBody.innerHTML='<input id="termSearch" placeholder="용어 검색" style="width:100%;margin-bottom:8px"><div id="termList"></div>';
+  const upd=()=>{ document.getElementById('termList').innerHTML=renderTerms(document.getElementById('termSearch').value); };
+  document.getElementById('termSearch').oninput=upd; upd();
+  utilClearBtn.parentElement.style.display='none'; currentUtilType='terms'; utilModal.style.display='flex';
+};
 
 // --- 음성 검색 연결 ---
 initVoiceSearch('voiceBtn', 'voiceStatus', search, 'criteria', renderTopics, renderResults);
