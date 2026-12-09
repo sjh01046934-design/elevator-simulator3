@@ -131,7 +131,7 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
 .card.collapsed .row, .card.collapsed .card-image-wrap, .std-item.collapsed .std-content, .std-item.collapsed .std-apply, .std-item.collapsed .std-image-wrap{display:none;} .card.collapsed .text-preview, .std-item.collapsed .std-preview{display:block;}
 .small-action-btn{width:auto !important;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--button-bg-soft);color:var(--text);font-weight:800;font-size:11px;} .small-action-btn.starred{border-color:rgba(255,213,74,.55);color:var(--fav);}
 
-@media(max-width:900px){#search,#date,#stdSearch{font-size:14px;padding:10px;height:40px} #voiceBtn, #stdVoiceBtn{padding:10px;height:40px} #reset, #stdClear{padding:10px;height:40px;}}
+@media(max-width:900px){#search,#date,#stdSearch{font-size:14px;padding:10px;height:40px} #voiceBtn, #stdAiBtn{padding:10px;height:40px} #reset, #stdClear{padding:10px;height:40px;}}
 
 .std-chapters{margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--card-soft);max-height:260px;overflow-y:auto;} .std-chapters-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;color:var(--muted);font-size:11px;} .std-chapters-grid{display:grid;grid-template-columns:1fr;gap:4px;} .std-keyword-block{border:1px solid var(--keyword-border);border-radius:8px;background:var(--keyword-bg);overflow:hidden;}
 .std-keyword-btn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;border:none;border-radius:0;background:transparent;color:var(--text);font-weight:800;font-size:12px;text-align:left;} .std-keyword-btn:hover{background:var(--keyword-hover);} .std-keyword-btn.active{background:rgba(25,195,125,.12);} .std-keyword-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} .std-arrow{font-size:10px;color:var(--muted);flex:0 0 auto;}
@@ -262,7 +262,7 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
         <div class="std-toolbar" style="display:flex; gap:4px; align-items:center;">
           <input id="stdSearch" placeholder="표준화자료 검색 (키워드/제목/내용)" />
           <button id="stdClear" type="button" title="검색어 지우기" style="width:auto !important; padding:0 12px; font-size:14px; height:38px;">✕</button>
-          <button id="stdVoiceBtn" type="button" title="표준화자료 음성검색" style="width:auto !important; padding:0 12px; font-size:14px; height:38px;">🎤</button>
+          <button id="stdAiBtn" type="button" title="AI 검색 (말하거나 문장으로 물어보기)" class="ai-btn">✨ AI 검색</button>
         </div>
         <div id="stdVoiceStatus"></div>
 
@@ -466,6 +466,7 @@ function initVoiceSearch(btnId, statusId, inputEl, type, renderFn1, renderFn2) {
     let final="", interim="";
     for(let i=e.resultIndex; i<e.results.length; i++) e.results[i].isFinal ? final+=e.results[i][0].transcript : interim+=e.results[i][0].transcript;
     inputEl.value = (final||interim||"").trim();
+    if(type==='ai-std'){ if(final){ status.textContent=`인식됨: ${final.trim()}`; addRecentSearch('standard', final.trim()); closeUtil(); runStdAI(final.trim()); } return; }
     if(type==='criteria'){ if(final){ status.textContent=`인식됨: ${final.trim()}`; addRecentSearch(type, final.trim()); closeUtil(); runNL(final.trim()); } return; }
     if(renderFn1) renderFn1();
     if(renderFn2) renderFn2();
@@ -662,6 +663,10 @@ function renderStdList(){
     if(!pool.length) STD_DATA.forEach((i,idx)=>pool.push({i,idx}));
     list=pool.map(x=>({i:x.i, idx:x.idx, t:scoreMatch(x.i.keyword,qRaw)*3+scoreMatch(x.i.title,qRaw)*2+scoreMatch(x.i.text,qRaw)})).filter(x=>x.t>0)
         .sort((a,b)=>(state.favoriteStandard.includes(a.i.title)?0:1)-(state.favoriteStandard.includes(b.i.title)?0:1)||(stdSelectedTitle===a.i.title?-1:stdSelectedTitle===b.i.title?1:0)||b.t-a.t||a.idx-b.idx).slice(0,120).map(x=>x.i);
+    if(stdAi.active){
+      const hit=STD_DATA.filter(i=>stdAi.order.includes(norm(i.title))).sort((a,b)=>stdAi.order.indexOf(norm(a.title))-stdAi.order.indexOf(norm(b.title)));
+      stdAiHit=new Set(hit); list=[...hit,...list.filter(i=>!stdAiHit.has(i))].slice(0,NL_MAX);
+    }
   }else if(stdSelectedTitle) list=STD_DATA.filter(i=>i.title===stdSelectedTitle);
   else if(state.favoriteStandard.length) list=state.favoriteStandard.map(fk=>STD_DATA.find(i=>getStandardFavoriteKey(i)===fk)).filter(Boolean);
   
@@ -670,7 +675,7 @@ function renderStdList(){
   lst.innerHTML=list.map(i=>{
     const fk=getStandardFavoriteKey(i), fav=state.favoriteStandard.includes(fk), st=stdSelectedTitle===i.title;
     return `<div class="std-item ${stdCollapseAll?'collapsed':''}" data-favorite-key="${escapeHtml(fk)}">
-      <div class="std-item-top"><h3 class="std-title">${st?`<span class="selected-title">${highlight(i.title,qRaw)}</span>`:highlight(i.title,qRaw)}</h3><div class="std-badge">${highlight(i.keyword||'',qRaw)}</div></div>
+      <div class="std-item-top"><h3 class="std-title">${st?`<span class="selected-title">${highlight(i.title,qRaw)}</span>`:highlight(i.title,qRaw)}${stdAi.active?(stdAiHit.has(i)?'<span class="kw-hit">가장 가까움</span>':'<span class="kw-miss">비슷한 항목</span>'):''}</h3><div class="std-badge">${highlight(i.keyword||'',qRaw)}</div></div>
       <div class="std-preview">${highlight(i.text.slice(0,100)+'…',qRaw)}</div>
       <div class="std-content">${highlight(i.text||'',qRaw)}</div><div class="std-apply">적용시점: ${i.from||'—'}</div><div class="std-image-wrap">${renderImage(i.image)}</div>
       <div class="std-card-toolbar"><button type="button" class="small-action-btn ${fav?'starred':''}" data-toggle-std-favorite="${escapeHtml(fk)}">${fav?'⭐ 해제':'☆ 추가'}</button><button type="button" class="small-action-btn" data-toggle-collapse="standard">${stdCollapseAll?'펼치기':'접기'}</button></div>
@@ -678,17 +683,17 @@ function renderStdList(){
   }).join("");
 }
 
-let stdTimer1, stdTimer2;
+let stdAiHit=new Set(), stdTimer1, stdTimer2;
 if(stdSearch) stdSearch.oninput=()=>{ 
-  clearTimeout(stdTimer1);
+  stdAi.active=false; clearTimeout(stdTimer1);
   stdTimer1 = setTimeout(() => {
     renderStdTree(); renderStdList();
   }, 200);
   clearTimeout(stdTimer2); 
   stdTimer2 = setTimeout(()=>addRecentSearch('standard',stdSearch.value),1000); 
 };
-if(document.getElementById("stdClear")) document.getElementById("stdClear").onclick=()=>{ if(stdSearch)stdSearch.value=""; stdSelectedTitle=null; stdOpenKeyword=null; renderStdTree(); renderStdList(); };
-document.getElementById("stdChapters")?.addEventListener("click",e=>{
+if(document.getElementById("stdClear")) document.getElementById("stdClear").onclick=()=>{ stdAi.active=false; if(stdSearch)stdSearch.value=""; stdSelectedTitle=null; stdOpenKeyword=null; renderStdTree(); renderStdList(); };
+document.getElementById("stdChapters")?.addEventListener("click",e=>{ stdAi.active=false;
   const kb=e.target.closest(".std-keyword-btn"), tb=e.target.closest(".std-title-btn");
   if(kb){ stdOpenKeyword=stdOpenKeyword===kb.dataset.keyword?null:kb.dataset.keyword; renderStdTree(); }
   if(tb){ stdSelectedTitle=tb.dataset.title; stdOpenKeyword=tb.dataset.keyword||stdOpenKeyword; renderStdTree(); renderStdList(); }
@@ -789,17 +794,28 @@ function clearNL(keepDate){
   renderNLBar();
 }
 const AI_ENDPOINT='https://ai-tl.onrender.com/api/aitl-parse';   // 엘리맵 Render 서버(Gemini 키 보관). 주소 바꾸려면 여기만 수정
-async function aiParse(raw){
-  const st=document.getElementById('voiceStatus'); if(st) st.textContent='🤖 AI가 문장을 해석하는 중...';
+async function aiParse(raw,mode){
+  const std=mode==='standard';
+  const st=document.getElementById(std?'stdVoiceStatus':'voiceStatus'); if(st) st.textContent='🤖 AI가 문장을 해석하는 중...';
   try{
     const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),9000);
-    const titles=[...new Set(DATA.map(i=>i.title))].slice(0,400);
-    const r=await fetch(AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,body:JSON.stringify({text:raw,type:curType,titles})});
+    const titles=[...new Set((std?STD_DATA:DATA).map(i=>i.title))].slice(0,400);
+    const r=await fetch(AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,body:JSON.stringify({text:raw,type:std?'standard':curType,titles})});
     clearTimeout(to); if(!r.ok) throw new Error(r.status);
     const j=await r.json(); if(st) st.textContent='';
     return {type:(j.type==='escalator'||j.type==='elevator')?j.type:null, year:j.year?+j.year:null, month:j.month?+j.month:null, date:/^\d{4}-\d{2}-\d{2}$/.test(j.date||'')?j.date:null,
       keyword:(j.keywords||[]).join(' ')||'', titles:Array.isArray(j.titles)?j.titles:[], raw, ai:true};
   }catch(e){ if(st) st.textContent='AI 연결 실패 → 기본 검색으로 처리했어요'; return null; }
+}
+const stdAi={active:false,order:[]};
+async function runStdAI(raw){
+  initStandardTab(); const t0=Date.now(); while(!stdLoaded && Date.now()-t0<6000) await new Promise(r=>setTimeout(r,100));
+  const a=await aiParse(raw,'standard');
+  stdSelectedTitle=null; stdOpenKeyword=null;
+  stdAi.order=a?(a.titles||[]).map(norm):[]; stdAi.active=true;
+  stdSearch.value=(a&&a.keyword)||raw; addRecentSearch('standard',raw);
+  renderStdTree(); renderStdList();
+  setTimeout(()=>{ const t=document.getElementById('stdCount')||document.getElementById('stdList'); const hh=(document.querySelector('header')||{offsetHeight:0}).offsetHeight; window.scrollTo({top:Math.max(0,t.getBoundingClientRect().top+window.scrollY-hh-8),behavior:'smooth'}); },250);
 }
 async function runNL(raw){ const a=await aiParse(raw); return runNLStruct(a||parseNL(raw)); }
 async function runNLStruct(p){
@@ -861,7 +877,13 @@ function renderNLBar(){
   ex.innerHTML='';
 }
 function renderExamples(){ return; }
-function aiExamplesHtml(){
+function aiExamplesHtml(mode){
+  if(mode==='standard'){
+    const ts=[...new Set(STD_DATA.map(i=>(i.title||'').trim()).filter(t=>t.length>=2&&t.length<=16))];
+    if(ts.length<3) return '';
+    const pk=[ts[Math.floor(ts.length*0.15)],ts[Math.floor(ts.length*0.5)],ts[Math.floor(ts.length*0.8)]];
+    return '<div class="nl-examples"><span class="lbl">이렇게 물어보세요 ›</span>'+pk.map(t=>{ const q=`${t} 관련 표준화자료 알려줘`; return `<button type="button" class="nl-ex" data-std-example="${escapeHtml(q)}">${escapeHtml(q)}</button>`; }).join('')+'</div>';
+  }
   if(!DATA.length) return '';
   const titles=[...new Set(DATA.map(i=>(i.title||'').replace(/\(.*?\)\s*$/,'').trim()).filter(t=>t.length>=2&&t.length<=14))];
   if(titles.length<3) return '';
@@ -894,6 +916,7 @@ function findByKey(fk){ return DATA.find(i=>getCriteriaFavoriteKey(i)===fk) || n
 document.addEventListener('click',e=>{
   const sh=e.target.closest('[data-share]'), ex=e.target.closest('[data-nl-example]'), tg=e.target.closest('[data-nl-toggle]'), cl=e.target.closest('[data-nl-clear]'), lk=e.target.closest('[data-nl-link]'), cp=e.target.closest('[data-copy]'), hs=e.target.closest('[data-history]');
   if(ex){ closeUtil(); runNL(ex.dataset.nlExample); }
+  { const se=e.target.closest('[data-std-example]'); if(se){ closeUtil(); runStdAI(se.dataset.stdExample); } }
   if(tg){ nl.showAll=!nl.showAll; renderResults(); }
   if(cl){
     if(cl.dataset.nlClear==='time'){ nl.yearRange=null; dateEl.value=''; renderResults(); }
@@ -945,18 +968,19 @@ document.getElementById('refBtns').addEventListener('click',e=>{
 });
 
 // --- 음성 검색 연결 ---
-document.getElementById('voiceBtn').onclick=()=>{
+document.getElementById('voiceBtn').onclick=()=>openAiPopup('criteria');
+function openAiPopup(mode){
   utilTitle.textContent='✨ AI 검색';
-  utilBody.innerHTML=`<div class="ai-pop-row"><input id="aiInput" placeholder="키보드로 입력하시려면 클릭하세요" autocomplete="off"><button id="aiGo" type="button" class="small-action-btn">검색</button><button id="aiMicBtn" type="button" class="small-action-btn">🎤 말하기</button></div><div id="aiPopStatus" style="font-size:17px;font-weight:900;color:#ef4444;min-height:24px;margin-bottom:10px;text-align:center"></div>${aiExamplesHtml()}<div class="nl-note">기준 내용은 AI가 만들지 않고 원문 그대로 보여줍니다. AI는 질문을 이해하고 항목을 찾아주는 역할만 합니다.</div>`;
+  utilBody.innerHTML=`<div class="ai-pop-row"><input id="aiInput" placeholder="키보드로 입력하시려면 클릭하세요" autocomplete="off"><button id="aiGo" type="button" class="small-action-btn">검색</button><button id="aiMicBtn" type="button" class="small-action-btn">🎤 말하기</button></div><div id="aiPopStatus" style="font-size:17px;font-weight:900;color:#ef4444;min-height:24px;margin-bottom:10px;text-align:center"></div>${aiExamplesHtml(mode)}<div class="nl-note">기준 내용은 AI가 만들지 않고 원문 그대로 보여줍니다. AI는 질문을 이해하고 항목을 찾아주는 역할만 합니다.</div>`;
   utilClearBtn.parentElement.style.display='none'; currentUtilType='ai'; utilModal.style.display='flex'; history.pushState({aiPop:1},'');
-  const inp=document.getElementById('aiInput'), go=()=>{ const v=inp.value.trim(); if(!v) return; addRecentSearch('criteria',v); closeUtil(); runNL(v); };
+  const inp=document.getElementById('aiInput'), go=()=>{ const v=inp.value.trim(); if(!v) return; if(mode==='standard'){ addRecentSearch('standard',v); closeUtil(); runStdAI(v); } else { addRecentSearch('criteria',v); closeUtil(); runNL(v); } };
   document.getElementById('aiGo').onclick=go; inp.onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); go(); } };
-  initVoiceSearch('aiMicBtn','aiPopStatus',inp,'criteria',null,null);
+  initVoiceSearch('aiMicBtn','aiPopStatus',inp,mode==='standard'?'ai-std':'criteria',null,null);
   const mic=document.getElementById('aiMicBtn');
   inp.onfocus=()=>{ if(mic.classList.contains('listening')) mic.click(); };   // 키보드 입력을 시작하면 음성 인식 중지
   mic.click();   // 팝업이 열리면 바로 음성 인식 시작
-};
-initVoiceSearch('stdVoiceBtn', 'stdVoiceStatus', stdSearch, 'standard', renderStdTree, renderStdList);
+}
+document.getElementById('stdAiBtn').onclick=()=>openAiPopup('standard');
 
 const bTop=document.getElementById('backToTopBtn');
 window.onscroll=()=>bTop.style.display=(window.scrollY>250&&document.querySelector('.tab-content.active'))?'block':'none';
