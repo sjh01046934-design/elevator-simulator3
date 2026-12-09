@@ -243,7 +243,6 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
 
 /* ===== 디자인 정리 2 ===== */
 .brand .sub{margin-bottom:0}
-#updateInfoBtn{margin-top:2px;padding:0!important;text-align:left}
 .ai-hint{display:flex;gap:10px;align-items:center;margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--button-bg-soft);font-size:13px;line-height:1.5;color:var(--text)}
 .ai-hint[hidden]{display:none}
 .ai-hint button{width:auto!important;flex:none;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--text);font-weight:800;font-size:13px}
@@ -256,6 +255,9 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
   .controls>div:last-child .help-text{grid-column:1 / -1;margin-top:0!important}
   .controls>div:last-child>:not(label):not(input):not(.help-text){grid-column:1 / -1}
 }
+.sub-row{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:2px}
+.sub-row .sub{margin:0!important;font-size:12px}
+#updateInfoBtn{margin:0!important;padding:4px 10px!important;border:1px solid var(--line);border-radius:999px;background:var(--button-bg-soft);font-size:11.5px!important;font-weight:700!important;color:var(--muted)!important;text-decoration:none!important;white-space:nowrap;cursor:default;letter-spacing:0!important}
 </style>
 </head>
 <body>
@@ -266,8 +268,6 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
     <div style="display:flex; justify-content:space-between; align-items:flex-start; width:100%;">
       <div class="brand">
         <h1>AI TL</h1>
-        <div class="sub">안전기준 적용 판단 프로그램</div>
-        <div id="updateInfoBtn" style="font-size:11px; color:var(--muted); font-weight:800; padding-right:2px; letter-spacing:-0.5px; cursor:pointer; text-decoration:underline;" title="업데이트 내용 보기">최근 업데이트날짜 : 26.12.08</div>
       </div>
       <!-- 💡 피드백 버튼과 메뉴얼 버튼을 나란히 배치했습니다 -->
       <div style="display:flex; gap:6px;">
@@ -275,6 +275,11 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
         <a href="./manual.pdf" target="_blank" class="manual-btn" title="사용 설명서 열기">매뉴얼</a>
         <button type="button" id="tourBtn" class="manual-btn" title="사용법 둘러보기">둘러보기</button>
       </div>
+    </div>
+    
+    <div class="sub-row">
+      <div class="sub">안전기준 적용 판단 프로그램</div>
+      <div id="updateInfoBtn">최근 업데이트 : 26.12.08</div>
     </div>
     
     <div class="tab-buttons" aria-label="화면 전환 탭">
