@@ -185,6 +185,7 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
   .dock #voiceStatus,.dock #stdVoiceStatus{margin:0 0 6px}
   .wrap{padding-bottom:150px}
   .toast{bottom:calc(96px + var(--kb,0px))}
+  #backToTopBtn{bottom:calc(84px + var(--kb,0px))!important}
   #results,#stdList{scroll-margin-top:150px}
 }
 .manual-btn#tourBtn{cursor:pointer;font-family:inherit;font-size:inherit}
@@ -1059,7 +1060,7 @@ document.addEventListener('click',e=>{
     utilClearBtn.parentElement.style.display='none'; currentUtilType='history'; utilModal.style.display='flex';
   }
 });
-search.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); const v=search.value.trim(); if(v){ addRecentSearch('criteria',v); runNL(v); } } });
+search.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); const v=search.value.trim(); if(v){ addRecentSearch('criteria',v); } } });
 
 
 // ---- 3장 용어 및 정의 보기 (검사기준 검색 결과와 분리) ----
