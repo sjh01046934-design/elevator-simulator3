@@ -180,14 +180,7 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
 #voiceStatus:empty,#stdVoiceStatus:empty{display:none}
 .dock{margin:0}
 .dock-row{margin-top:0}
-@media(max-width:900px){
-  .dock{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:20;margin:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.18)}
-  .dock #voiceStatus,.dock #stdVoiceStatus{margin:0 0 6px}
-  .wrap{padding-bottom:150px}
-  .toast{bottom:calc(96px + var(--kb,0px))}
-  #backToTopBtn{bottom:calc(84px + var(--kb,0px))!important}
-  #results,#stdList{scroll-margin-top:150px}
-}
+
 .manual-btn#tourBtn{cursor:pointer;font-family:inherit;font-size:inherit}
 #tour{position:fixed;inset:0;z-index:100;display:none}
 #tour.on{display:block}
@@ -258,6 +251,23 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
 .sub-row{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:2px}
 .sub-row .sub{margin:0!important;font-size:12px}
 #updateInfoBtn{margin:0!important;padding:4px 10px!important;border:1px solid var(--line);border-radius:999px;background:var(--button-bg-soft);font-size:11.5px!important;font-weight:700!important;color:var(--muted)!important;text-decoration:none!important;white-space:nowrap;cursor:default;letter-spacing:0!important}
+
+/* ===== 상단 고정 검색바 ===== */
+.dock{position:sticky;top:var(--hh,0px);z-index:6;margin:0 -16px;padding:8px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.dock .dock-row{margin:0}
+.dock #voiceStatus,.dock #stdVoiceStatus{margin:0 0 4px}
+.dock .nl-bar{margin-top:6px;padding:5px 8px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;border-radius:10px;font-size:11px;line-height:1.4}
+.dock .nl-bar[hidden]{display:none}
+.dock .nl-bar .nl-head{margin:0;font-size:11px;white-space:nowrap}
+.dock .nl-bar .nl-chips{gap:4px;display:contents}
+.dock .nl-bar .nl-chip{padding:2px 8px;font-size:11px}
+.dock .nl-bar .nl-actions{margin:0 0 0 auto;display:contents}
+.dock .nl-bar .small-action-btn{min-height:0;padding:3px 9px;font-size:11px;border-radius:999px}
+.dock .nl-bar details{flex:1 0 100%}
+.dock .nl-bar details summary{font-size:11px;color:var(--muted);cursor:pointer}
+.dock .nl-bar .nl-note{margin:2px 0 0;font-size:11px}
+.wrap{padding-bottom:140px}
+#results,#stdList{scroll-margin-top:calc(var(--hh,0px) + var(--dh,0px) + 8px)}
 </style>
 </head>
 <body>
@@ -304,6 +314,15 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
 
 <div class="wrap">
   <section id="criteria" class="tab-content active">
+          <div class="dock" id="dockCriteria">
+            <div id="voiceStatus" style="font-size:11px; opacity:0.75; color:var(--muted);"></div>
+            <div class="dock-row" style="display:flex; gap:4px; align-items:center;">
+              <input id="search" placeholder="검사항목 or 기준내용 검색" enterkeyhint="search">
+              <button id="reset" type="button" title="검색어 지우기" style="width:auto !important; padding:0 12px; font-size:14px; height:38px;">✕</button>
+              <button id="voiceBtn" type="button" title="AI 검색 (말하거나 문장으로 물어보기)" class="ai-btn">AI 검색</button>
+            </div>
+            <div id="nlBar" class="nl-bar" hidden></div>
+          </div>
     <div class="panel">
       <div class="controls">
         <div>
@@ -316,15 +335,6 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
             <button type="button" class="small-action-btn" data-ref="unit">단위 및 기호</button>
             <button type="button" class="small-action-btn" data-ref="annex">표 · 부속서</button>
           </div>
-          <div class="dock" id="dockCriteria">
-            <div id="voiceStatus" style="font-size:11px; opacity:0.75; color:var(--muted);"></div>
-            <div class="dock-row" style="display:flex; gap:4px; align-items:center;">
-              <input id="search" placeholder="검사항목 or 기준내용 검색" enterkeyhint="search">
-              <button id="reset" type="button" title="검색어 지우기" style="width:auto !important; padding:0 12px; font-size:14px; height:38px;">✕</button>
-              <button id="voiceBtn" type="button" title="AI 검색 (말하거나 문장으로 물어보기)" class="ai-btn">AI 검색</button>
-            </div>
-          </div>
-          <div id="nlBar" class="nl-bar" hidden></div>
 
           <label style="margin-top: 10px;">검사항목 선택</label>
           <div class="topics" id="topics"></div>
@@ -343,7 +353,6 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
 
   <section id="standard" class="tab-content">
     <div class="standard-wrap">
-      <div class="std-panel">
         <div class="dock" id="dockStd">
           <div id="stdVoiceStatus"></div>
           <div class="std-toolbar dock-row" style="display:flex; gap:4px; align-items:center;">
@@ -353,6 +362,7 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
           </div>
         </div>
 
+      <div class="std-panel">
         <div class="std-chapters" id="stdChapters"></div>
         <div class="std-count" id="stdCount"></div>
       </div>
@@ -910,7 +920,7 @@ async function runStdAI(raw){
   stdAi.order=a?(a.titles||[]).map(norm):[]; stdAi.active=true;
   stdSearch.value=(a&&a.keyword)||raw; addRecentSearch('standard',raw);
   renderStdTree(); renderStdList();
-  setTimeout(()=>{ const t=document.getElementById('stdCount')||document.getElementById('stdList'); const hh=(document.querySelector('header')||{offsetHeight:0}).offsetHeight; window.scrollTo({top:Math.max(0,t.getBoundingClientRect().top+window.scrollY-hh-8),behavior:'smooth'}); },250);
+  setTimeout(()=>{ const t=document.getElementById('stdCount')||document.getElementById('stdList'); const hh=(document.querySelector('header')||{offsetHeight:0}).offsetHeight, dh=(document.querySelector('#standard .dock')||{offsetHeight:0}).offsetHeight; window.scrollTo({top:Math.max(0,t.getBoundingClientRect().top+window.scrollY-hh-dh-8),behavior:'smooth'}); },250);
 }
 async function runNL(raw){ const a=await aiParse(raw); return runNLStruct(a||parseNL(raw)); }
 async function runNLStruct(p){
@@ -934,7 +944,7 @@ async function runNLStruct(p){
   if(nl.keyword && !nl.items.length){ nl.active=false; }
   else nl.active=true;
   renderTopics(); renderResults();
-  setTimeout(()=>{ const t=(!document.getElementById('nlBar').hidden && document.getElementById('nlBar')) || resultsEl; const hh=(document.querySelector('header')||{offsetHeight:0}).offsetHeight; window.scrollTo({top:Math.max(0,t.getBoundingClientRect().top+window.scrollY-hh-8),behavior:'smooth'}); },250);
+  setTimeout(()=>{ const hh=(document.querySelector('header')||{offsetHeight:0}).offsetHeight, dh=(document.querySelector('#criteria .dock')||{offsetHeight:0}).offsetHeight; window.scrollTo({top:Math.max(0,resultsEl.getBoundingClientRect().top+window.scrollY-hh-dh-8),behavior:'smooth'}); },250);
 }
 function nlEmptyHtml(){
   if(nl.active && !nl.keyword) return '<div class="card"><div class="title">어떤 항목인지 함께 말씀해 주세요</div><div class="text-preview" style="display:block">예) “기어오름방지장치 2015년 기준”, “속도 2013년”</div></div>';
@@ -968,7 +978,7 @@ function renderNLBar(){
   const actions=[];
   if(nl.active && hasTime()) actions.push(`<button type="button" class="small-action-btn" data-nl-toggle="1">${nl.showAll?'해당 시점만 보기':'전체 연혁 보기'}</button>`);
   bar.hidden=false;
-  bar.innerHTML=`<div class="nl-head">이렇게 이해했어요</div><div class="nl-chips">${chips.join('')}</div>${note?`<div class="nl-note">${note}</div>`:''}<div class="nl-actions">${actions.join('')}</div>`;
+  bar.innerHTML=`<div class="nl-head">이렇게 이해했어요</div><div class="nl-chips">${chips.join('')}</div>${note?`<details><summary>안내 보기</summary><div class="nl-note">${note}</div></details>`:''}<div class="nl-actions">${actions.join('')}</div>`;
   ex.innerHTML='';
 }
 function renderExamples(){ return; }
@@ -1113,16 +1123,14 @@ bTop.onclick=()=>{ const t=document.querySelector('.tab-content.active')?.id==='
 
 
 // 첫 방문 안내 (한 번만)
-/* 하단 고정 검색바: 키보드가 올라오면 그 위로 */
-(function(){ const vv=window.visualViewport; if(!vv) return;
-  const f=()=>{ const kb=Math.max(0, window.innerHeight - vv.height - vv.offsetTop); document.documentElement.style.setProperty('--kb', kb+'px'); };
-  vv.addEventListener('resize',f); vv.addEventListener('scroll',f); f(); })();
-/* 엔터(검색) 시 결과 위치로 이동 (모바일) */
-(function(){ const go=(id)=>{ if(window.innerWidth>900) return; const el=document.getElementById(id); if(!el) return; setTimeout(()=>{ try{ document.activeElement&&document.activeElement.blur(); }catch(_){} el.scrollIntoView({behavior:'smooth',block:'start'}); },80); };
-  const a=document.getElementById('search'), b=document.getElementById('stdSearch');
-  a&&a.addEventListener('keydown',e=>{ if(e.key==='Enter') go('results'); });
-  b&&b.addEventListener('keydown',e=>{ if(e.key==='Enter') go('stdList'); }); })();
-
+/* 상단 고정 검색바: 헤더 높이·검색바 높이를 CSS 변수로 */
+(function(){ const root=document.documentElement;
+  const f=()=>{ const h=document.querySelector('header'); if(h) root.style.setProperty('--hh',h.offsetHeight+'px');
+    const d=document.querySelector('.tab-content.active .dock'); if(d) root.style.setProperty('--dh',d.offsetHeight+'px'); };
+  window.addEventListener('resize',f); window.addEventListener('load',f);
+  document.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>setTimeout(f,0)));
+  if(window.ResizeObserver){ const ro=new ResizeObserver(f); const h=document.querySelector('header'); h&&ro.observe(h); document.querySelectorAll('.dock').forEach(d=>ro.observe(d)); }
+  f(); setTimeout(f,500); })();
 /* 사용 투어 */
 (function(){
   const $=id=>document.getElementById(id);
