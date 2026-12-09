@@ -120,6 +120,7 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
 .card-header, .std-item-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
 .title{font-weight:800; font-size:14px;} .badge{font-size:11px;font-weight:800;text-align:right} .ok{color:var(--green)} .no{color:var(--red)} .range{font-size:11px;color:var(--muted)}
 .row{margin-top:6px} .text{white-space:pre-line;line-height:1.5;font-size:13px;margin:0;padding:0} mark{background:var(--mark-bg);color:var(--mark-text)}
+.more-ver{margin-top:8px;border:1px dashed var(--line);border-radius:10px;padding:6px 10px}.more-ver>summary{cursor:pointer;font-weight:800;font-size:13px;color:var(--muted);padding:4px 0}.more-ver-item{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 .help-text{margin-top:4px;font-size:11px;color:var(--muted)}
 .selected-title{display:inline-block;background:var(--selected-bg);color:var(--selected-text);padding:2px 6px;border-radius:6px;line-height:1.3;}
 
@@ -174,11 +175,86 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
 .hist-item summary{cursor:pointer;font-weight:800;font-size:13px}
 .hist-item.cur{border-color:var(--green)}
 .hist-item .t{white-space:pre-wrap;margin-top:8px;font-size:13px;line-height:1.55}
+
+/* ===== 하단 고정 검색바 + 사용 투어 ===== */
+#voiceStatus:empty,#stdVoiceStatus:empty{display:none}
+.dock{margin:0}
+.dock-row{margin-top:0}
+@media(max-width:900px){
+  .dock{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:20;margin:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.18)}
+  .dock #voiceStatus,.dock #stdVoiceStatus{margin:0 0 6px}
+  .wrap{padding-bottom:150px}
+  .toast{bottom:calc(96px + var(--kb,0px))}
+  #results,#stdList{scroll-margin-top:150px}
+}
+.manual-btn#tourBtn{cursor:pointer;font-family:inherit;font-size:inherit}
+#tour{position:fixed;inset:0;z-index:100;display:none}
+#tour.on{display:block}
+#tourHole{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(5,10,20,.68);outline:2px solid var(--accent);transition:all .22s ease;pointer-events:none}
+#tourCard{position:fixed;left:12px;right:12px;max-width:380px;margin:0 auto;padding:14px 16px;border-radius:14px;background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:0 12px 36px rgba(0,0,0,.4)}
+#tourCard h3{margin:0 0 4px;font-size:15px}
+#tourCard p{margin:0;font-size:13.5px;line-height:1.55;color:var(--text)}
+#tourCard .tour-foot{display:flex;align-items:center;gap:8px;margin-top:12px}
+#tourCard .tour-step{font-size:12px;color:var(--muted);flex:1}
+#tourCard button{width:auto!important;height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--text);font-weight:800;font-size:13.5px;cursor:pointer}
+#tourCard button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+#tourCard button.skip{border:0;color:var(--muted);padding:0 6px;font-weight:700}
 </style>
 <style>
 .type-switch{display:flex;gap:6px;margin-bottom:8px}
 .type-switch button{flex:1;padding:8px 0;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--text);font-weight:800;cursor:pointer}
 .type-switch button.active{background:#2563eb;color:#fff;border-color:#2563eb}
+
+/* ===== 디자인 정리: 단순·정돈 ===== */
+:root{--accent:#2563eb}
+.tab-btn.active,.font-controls button.active-toggle{background:var(--accent);border-color:var(--accent);color:#fff}
+.manual-btn{border-color:var(--line)!important;color:var(--muted)!important;font-weight:700!important;background:transparent!important}
+.manual-btn:hover{background:var(--button-hover)!important;color:var(--text)!important}
+#updateInfoBtn{text-decoration:none!important;font-weight:600!important;font-size:12px!important;letter-spacing:0!important;opacity:.8}
+.font-controls #themeToggle{width:auto!important;min-width:0!important;padding:0 12px!important}
+.controls label{font-size:13px;color:var(--muted);font-weight:700}
+.help-text{font-size:12px}
+.card{border-radius:14px}
+.text{line-height:1.75}
+.topics{max-height:280px;padding:2px 8px}
+.topic{align-items:center;gap:12px;padding:12px 4px;min-height:46px;cursor:pointer}
+.topic input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--accent)}
+.topic span{font-size:14px;line-height:1.4}
+.small-action-btn{padding:10px 14px;min-height:42px;font-size:13px;font-weight:700;border-radius:10px}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:800;margin-bottom:2px}
+.pill.ok{color:var(--green);background:rgba(25,195,125,.14);border:1px solid var(--green)}
+.pill.no{color:var(--red);background:rgba(255,77,79,.12);border:1px solid var(--red)}
+.range{font-size:12px}
+.kw-hit,.kw-miss{font-size:11px}
+.more-ver>summary{padding:8px 0;font-size:13px}
+.nl-ex{border-style:solid;border-color:var(--line);color:var(--text);background:var(--button-bg-soft);font-weight:700;padding:9px 14px}
+@media(max-width:900px){
+  #search,#date,#stdSearch{height:46px;font-size:15px}
+  #voiceBtn,#stdAiBtn,#reset,#stdClear{height:46px!important}
+  .font-controls button{height:40px}
+  .type-switch button{padding:12px 0}
+}
+
+/* 도구 버튼: 한 화면에 모두 보이도록 균등 분할 */
+.font-controls{overflow:visible!important;gap:4px!important;justify-content:stretch!important}
+.font-controls button,.font-controls #increase-font,.font-controls #decrease-font,.font-controls #themeToggle{flex:1 1 0!important;min-width:0!important;width:auto!important;padding:0 2px!important;height:38px!important;font-size:12.5px!important}
+.font-controls #increase-font,.font-controls #decrease-font{flex:.7 1 0!important}
+
+/* ===== 디자인 정리 2 ===== */
+.brand .sub{margin-bottom:0}
+#updateInfoBtn{margin-top:2px;padding:0!important;text-align:left}
+.ai-hint{display:flex;gap:10px;align-items:center;margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--button-bg-soft);font-size:13px;line-height:1.5;color:var(--text)}
+.ai-hint[hidden]{display:none}
+.ai-hint button{width:auto!important;flex:none;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--text);font-weight:800;font-size:13px}
+.std-count,#voiceStatus,#stdVoiceStatus,.nl-note{font-size:12px}
+.badge{font-size:12px}.std-badge{font-size:11px}
+@media(max-width:900px){
+  /* 건축허가일: 한 줄 압축 */
+  .controls>div:last-child{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 10px}
+  .controls>div:last-child label{margin:0}
+  .controls>div:last-child .help-text{grid-column:1 / -1;margin-top:0!important}
+  .controls>div:last-child>:not(label):not(input):not(.help-text){grid-column:1 / -1}
+}
 </style>
 </head>
 <body>
@@ -190,11 +266,13 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
       <div class="brand">
         <h1>AI TL</h1>
         <div class="sub">안전기준 적용 판단 프로그램</div>
+        <div id="updateInfoBtn" style="font-size:11px; color:var(--muted); font-weight:800; padding-right:2px; letter-spacing:-0.5px; cursor:pointer; text-decoration:underline;" title="업데이트 내용 보기">최근 업데이트날짜 : 26.12.08</div>
       </div>
       <!-- 💡 피드백 버튼과 메뉴얼 버튼을 나란히 배치했습니다 -->
       <div style="display:flex; gap:6px;">
         <a href="https://naver.me/5xgAWwSb" target="_blank" class="manual-btn" title="프로그램 피드백 남기기">피드백</a>
-        <a href="./manual.pdf" target="_blank" class="manual-btn" title="사용 설명서 열기">메뉴얼</a>
+        <a href="./manual.pdf" target="_blank" class="manual-btn" title="사용 설명서 열기">매뉴얼</a>
+        <button type="button" id="tourBtn" class="manual-btn" title="사용법 둘러보기">둘러보기</button>
       </div>
     </div>
     
@@ -204,13 +282,12 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
     </div>
     
     <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px; min-width:0; width:100%; margin-top:4px;">
-      <div id="updateInfoBtn" style="font-size:11px; color:var(--muted); font-weight:800; padding-right:2px; letter-spacing:-0.5px; cursor:pointer; text-decoration:underline;" title="업데이트 내용 보기">최근 업데이트날짜 : 26.12.08</div>
       <div class="font-controls">
-        <button id="headerRecentBtn" type="button" title="최근 검색어">🕒 최근</button>
-        <button id="headerFavBtn" type="button" title="즐겨찾기">⭐ 목록</button>
-        <button id="headerAppliedBtn" type="button" title="적용기준">✅ 적용</button>
-        <button id="headerCollapseBtn" type="button" title="내용접기">🔽 접기</button>
-        <button id="themeToggle" type="button" title="화면 모드 전환">☀️</button>
+        <button id="headerRecentBtn" type="button" title="최근 검색어">최근</button>
+        <button id="headerFavBtn" type="button" title="즐겨찾기">즐겨찾기</button>
+        <button id="headerAppliedBtn" type="button" title="적용기준">적용</button>
+        <button id="headerCollapseBtn" type="button" title="내용접기">접기</button>
+        <button id="themeToggle" type="button" title="화면 모드 전환">밝게</button>
         <button id="increase-font" type="button" title="글자 크게">A+</button>
         <button id="decrease-font" type="button" title="글자 작게">A−</button>
       </div>
@@ -229,16 +306,18 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
             <button type="button" data-type="escalator">에스컬레이터</button>
           </div>
           <div id="refBtns" style="display:none;flex-wrap:wrap;gap:6px;margin-bottom:8px">
-            <button type="button" class="small-action-btn" data-ref="term">📖 용어 및 정의</button>
-            <button type="button" class="small-action-btn" data-ref="unit">📐 단위 및 기호</button>
-            <button type="button" class="small-action-btn" data-ref="annex">📑 표 · 부속서</button>
+            <button type="button" class="small-action-btn" data-ref="term">용어 및 정의</button>
+            <button type="button" class="small-action-btn" data-ref="unit">단위 및 기호</button>
+            <button type="button" class="small-action-btn" data-ref="annex">표 · 부속서</button>
           </div>
-          <div style="display:flex; gap:4px; align-items:center;">
-            <input id="search" placeholder="검사항목 or 기준내용 검색">
-            <button id="reset" type="button" title="검색어 지우기" style="width:auto !important; padding:0 12px; font-size:14px; height:38px;">✕</button>
-            <button id="voiceBtn" type="button" title="AI 검색 (말하거나 문장으로 물어보기)" class="ai-btn">✨ AI 검색</button>
+          <div class="dock" id="dockCriteria">
+            <div id="voiceStatus" style="font-size:11px; opacity:0.75; color:var(--muted);"></div>
+            <div class="dock-row" style="display:flex; gap:4px; align-items:center;">
+              <input id="search" placeholder="검사항목 or 기준내용 검색" enterkeyhint="search">
+              <button id="reset" type="button" title="검색어 지우기" style="width:auto !important; padding:0 12px; font-size:14px; height:38px;">✕</button>
+              <button id="voiceBtn" type="button" title="AI 검색 (말하거나 문장으로 물어보기)" class="ai-btn">AI 검색</button>
+            </div>
           </div>
-          <div id="voiceStatus" style="font-size:11px; margin-top:4px; opacity:0.75; color:var(--muted);"></div>
           <div id="nlBar" class="nl-bar" hidden></div>
 
           <label style="margin-top: 10px;">검사항목 선택</label>
@@ -253,18 +332,20 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
       </div>
     </div>
     <div class="grid" id="results"></div>
-    <footer style="margin-top:8px;color:var(--muted);font-size:12px;">🟩 적용 / 🟥 미적용</footer>
+    
   </section>
 
   <section id="standard" class="tab-content">
     <div class="standard-wrap">
       <div class="std-panel">
-        <div class="std-toolbar" style="display:flex; gap:4px; align-items:center;">
-          <input id="stdSearch" placeholder="표준화자료 검색 (키워드/제목/내용)" />
-          <button id="stdClear" type="button" title="검색어 지우기" style="width:auto !important; padding:0 12px; font-size:14px; height:38px;">✕</button>
-          <button id="stdAiBtn" type="button" title="AI 검색 (말하거나 문장으로 물어보기)" class="ai-btn">✨ AI 검색</button>
+        <div class="dock" id="dockStd">
+          <div id="stdVoiceStatus"></div>
+          <div class="std-toolbar dock-row" style="display:flex; gap:4px; align-items:center;">
+            <input id="stdSearch" placeholder="표준화자료 검색 (키워드/제목/내용)" enterkeyhint="search" />
+            <button id="stdClear" type="button" title="검색어 지우기" style="width:auto !important; padding:0 12px; font-size:14px; height:38px;">✕</button>
+            <button id="stdAiBtn" type="button" title="AI 검색 (말하거나 문장으로 물어보기)" class="ai-btn">AI 검색</button>
+          </div>
         </div>
-        <div id="stdVoiceStatus"></div>
 
         <div class="std-chapters" id="stdChapters"></div>
         <div class="std-count" id="stdCount"></div>
@@ -277,13 +358,13 @@ button{cursor:pointer;font-weight:700;background:var(--button-bg)}
 <div id="toast" class="toast"></div>
 <div id="imageModal" class="image-modal" onclick="closeImageModal()"><img id="modalImage" alt=""></div>
 
-<button id="backToTopBtn" type="button">🔍 검색 돌아가기</button>
+<button id="backToTopBtn" type="button">↑ 검색으로</button>
 
 <div id="utilModal" class="ai-modal" aria-hidden="true">
   <div class="ai-box" style="height:auto;">
     <div class="ai-head">
       <div class="ai-title" id="utilModalTitle" style="color:var(--text);">메뉴</div>
-      <button id="utilCloseBtn" class="fb-close" type="button">닫기 ✕</button>
+      <button id="utilCloseBtn" class="fb-close" type="button">닫기</button>
     </div>
     <div id="utilModalBody"></div>
     <div style="text-align:right; margin-top:12px; border-top:1px solid var(--line); padding-top:10px;">
@@ -342,10 +423,10 @@ function updateHeaderBtns() {
   
   const isCollapsed = isCriteria ? criteriaCollapseAll : stdCollapseAll;
   headerCollapseBtn.classList.toggle('active-toggle', isCollapsed);
-  headerCollapseBtn.textContent = isCollapsed ? '🔽 펼치기' : '🔽 접기';
+  headerCollapseBtn.textContent = isCollapsed ? '펼치기' : '접기';
   
   headerAppliedBtn.classList.toggle('active-toggle', appliedOnly);
-  headerAppliedBtn.textContent = appliedOnly ? '✅ 해제' : '✅ 적용';
+  headerAppliedBtn.textContent = appliedOnly ? '해제' : '적용';
 }
 
 headerAppliedBtn.onclick = () => {
@@ -381,19 +462,19 @@ function openUtilModal(type) {
   const isCriteria = document.getElementById('criteria').classList.contains('active');
   
   if(type === 'recent') {
-    utilTitle.textContent = isCriteria ? '🕒 검사기준 최근검색어' : '🕒 표준화자료 최근검색어';
+    utilTitle.textContent = isCriteria ? '검사기준 최근검색어' : '표준화자료 최근검색어';
     const arr = isCriteria ? state.recentCriteria : state.recentStandard;
     const dataAttr = isCriteria ? 'data-recent-criteria' : 'data-recent-standard';
     utilBody.innerHTML = arr.length ? `<div class="chip-row">${arr.map(i=>`<button class="chip" type="button" ${dataAttr}="${escapeHtml(i)}">${escapeHtml(i)}</button>`).join('')}</div>` : '<div class="empty-chip">기록 없음</div>';
   } else {
-    utilTitle.textContent = isCriteria ? '⭐ 검사기준 즐겨찾기' : '⭐ 표준화자료 즐겨찾기';
+    utilTitle.textContent = isCriteria ? '검사기준 즐겨찾기' : '표준화자료 즐겨찾기';
     const arr = isCriteria ? state.favoriteCriteria : state.favoriteStandard;
     const dataSrc = isCriteria ? DATA : STD_DATA;
     const keyFn = isCriteria ? getCriteriaFavoriteKey : getStandardFavoriteKey;
     const dataAttr = isCriteria ? 'data-favorite-criteria' : 'data-favorite-standard';
     utilBody.innerHTML = arr.length ? `<div class="chip-row">${arr.map(k=>{
       const item=dataSrc.find(i=>keyFn(i)===k), lbl=item?`${item.title} (${item.from||'—'})`:k;
-      return `<button class="chip starred" type="button" ${dataAttr}="${escapeHtml(k)}">⭐ ${escapeHtml(lbl)}</button>`;
+      return `<button class="chip starred" type="button" ${dataAttr}="${escapeHtml(k)}">${escapeHtml(lbl)}</button>`;
     }).join('')}</div>` : '<div class="empty-chip">즐겨찾기 목록이 없습니다.</div>';
   }
   utilModal.style.display = 'flex';
@@ -430,7 +511,7 @@ function addRecentSearch(t,v){
 function toggleFavorite(t,title){
   if(t==='criteria'){
     state.favoriteCriteria=state.favoriteCriteria.includes(title)?removeValue(state.favoriteCriteria,title):uniqPush(state.favoriteCriteria,title,40);
-    saveArray(STORAGE_KEYS.favoriteCriteria,state.favoriteCriteria); renderResults();
+    saveArray(STORAGE_KEYS.favoriteCriteria,state.favoriteCriteria); toast(state.favoriteCriteria.includes(title)?'즐겨찾기에 추가했어요':'즐겨찾기에서 뺐어요'); renderResults();
   }else{
     state.favoriteStandard=state.favoriteStandard.includes(title)?removeValue(state.favoriteStandard,title):uniqPush(state.favoriteStandard,title,40);
     saveArray(STORAGE_KEYS.favoriteStandard,state.favoriteStandard); renderStdList();
@@ -459,7 +540,7 @@ function initVoiceSearch(btnId, statusId, inputEl, type, renderFn1, renderFn2) {
   
   btn.onclick = () => {
     if(listening){ rc.stop(); return; }
-    try{ listening=true; btn.classList.add('listening'); status.textContent="🎙️ 듣는 중… 말씀하세요"; rc.start(); }
+    try{ listening=true; btn.classList.add('listening'); status.textContent="듣는 중… 말씀하세요"; rc.start(); }
     catch(e){ listening=false; btn.classList.remove('listening'); status.textContent="오류. 다시 시도하세요."; }
   };
   rc.onresult = (e) => {
@@ -483,7 +564,7 @@ function initVoiceSearch(btnId, statusId, inputEl, type, renderFn1, renderFn2) {
 (() => {
   const tBtn=document.getElementById('themeToggle'), b=document.body;
   if(localStorage.getItem('themeMode')==='light') b.classList.add('light-mode');
-  const upd=()=>{ tBtn.textContent=b.classList.contains('light-mode')?'🌙':'☀️'; };
+  const upd=()=>{ tBtn.textContent=b.classList.contains('light-mode')?'어둡게':'밝게'; };
   tBtn.onclick=()=>{ b.classList.toggle('light-mode'); localStorage.setItem('themeMode',b.classList.contains('light-mode')?'light':'dark'); upd(); };
   upd();
 })();
@@ -535,7 +616,7 @@ function closeImageModal(){ document.getElementById('imageModal').style.display=
 // --- [탭 1] 검사기준 로직 (💡 성능 최적화: innerHTML 누적) ---
 fetch('./data/criteria.json').then(r=>r.json()).then(j=>{
   ELEV_DATA=j.criteria||[]; applyType(); updateHeaderBtns(); applyUrlState();
-}).catch(()=>resultsEl.innerHTML='<div class="card"><div class="title">데이터 로드 실패</div></div>');
+}).catch(()=>resultsEl.innerHTML='<div class="card"><div class="title">데이터를 불러오지 못했어요</div><div class="text-preview" style="display:block;margin:6px 0 10px">네트워크 상태를 확인한 뒤 다시 시도해 주세요.</div><button type="button" class="small-action-btn" onclick="location.reload()">다시 시도</button></div>');
 
 
 // --- 승강기 종류(엘리베이터/에스컬레이터) 전환: 에스컬레이터 데이터는 처음 선택할 때만 불러옴 ---
@@ -559,7 +640,7 @@ async function setType(t,keepSearch){
   if(curType==='escalator' && ESC_DATA===null){
     resultsEl.innerHTML='<div class="card"><div class="title">에스컬레이터 기준 불러오는 중...</div></div>';
     try{ ESC_DATA=(await (await fetch('./data/criteria_escalator.json')).json()).criteria||[]; }
-    catch(err){ ESC_DATA=null; resultsEl.innerHTML='<div class="card"><div class="title">에스컬레이터 데이터 로드 실패</div></div>'; return; }
+    catch(err){ ESC_DATA=null; resultsEl.innerHTML='<div class="card"><div class="title">에스컬레이터 데이터를 불러오지 못했어요</div><div class="text-preview" style="display:block;margin:6px 0 10px">네트워크 상태를 확인한 뒤 다시 시도해 주세요.</div><button type="button" class="small-action-btn" onclick="location.reload()">다시 시도</button></div>'; return; }
   }
   applyType();
 }
@@ -595,19 +676,27 @@ function renderResults(){
 
   // DOM 최적화: 한 번에 렌더링
   let htmlString = "";
-  mat.forEach(({i})=>{
-    const app=appliedFor(i), fk=getCriteriaFavoriteKey(i), fav=state.favoriteCriteria.includes(fk), selTitle=sel.has(i.title);
+  // 같은 조항(조항번호+제목)의 여러 버전은 카드 1장으로 묶고, 적용 중인(또는 최신) 버전을 대표로 보여줌
+  { const gm=new Map(); mat.forEach(({i})=>{ const k=(i.label||'')+'||'+(i.title||''); if(!gm.has(k)) gm.set(k,[]); gm.get(k).push(i); });
+    mat=[...gm.values()].map(arr=>{
+      const latest=[...arr].sort((a,b)=>(b.from||'0000').localeCompare(a.from||'0000'))[0];
+      const pi=arr.find(v=>appliedFor(v)===true)||latest;
+      return {i:pi, others:arr.filter(v=>v!==pi).sort((a,b)=>(b.from||'0000').localeCompare(a.from||'0000'))};
+    }); }
+  mat.forEach(({i,others})=>{
+    const grp=[i,...others], app=appliedFor(i), fk=getCriteriaFavoriteKey(i), fav=state.favoriteCriteria.includes(fk), selTitle=sel.has(i.title);
     htmlString += `
       <div class="card ${criteriaCollapseAll?'collapsed':''}" data-favorite-key="${fk}">
-        <div class="card-header"><div class="title">${selTitle?`<span class="selected-title">${highlight(i.title,qRaw)}</span>`:highlight(i.title,qRaw)}${nl.active?(nl.hit.has(i)?'<span class="kw-hit">가장 가까움</span>':(nl.sim&&nl.sim.has(i)?'<span class="kw-miss">비슷한 항목</span>':'<span class="kw-miss">키워드 언급 없음</span>')):''}</div><div class="badge ${app===null?'na':app?'ok':'no'}">${app===null?'':app?'🟩 적용':'🟥 미적용'}<div class="range">${i.from||'—'} ~ ${i.to||'현재'}</div></div></div>
+        <div class="card-header"><div class="title">${selTitle?`<span class="selected-title">${highlight(i.title,qRaw)}</span>`:highlight(i.title,qRaw)}${nl.active?(grp.some(v=>nl.hit.has(v))?'<span class="kw-hit">가장 가까움</span>':(nl.sim&&grp.some(v=>nl.sim.has(v))?'<span class="kw-miss">비슷한 항목</span>':'<span class="kw-miss">키워드 언급 없음</span>')):''}</div><div class="badge ${app===null?'na':app?'ok':'no'}">${app===null?'':app?'<span class="pill ok">적용</span>':'<span class="pill no">미적용</span>'}<div class="range">${i.from||'—'} ~ ${i.to||'현재'}</div></div></div>
         <div class="text-preview">${highlight(i.text.slice(0,100)+'…',qRaw)}</div>
-        <div class="row"><div class="text">${highlight(i.text,qRaw)}</div></div>
+        <div class="row"><div class="text">${highlight(reflowText(i.text),qRaw)}</div></div>
         <div class="card-image-wrap">${renderImage(i.image)}</div>
+        ${others.length?`<details class="more-ver"><summary>이전·다른 기준 ${others.length}건 보기</summary>${others.map(v=>{ const a2=appliedFor(v); return `<div class="more-ver-item"><div class="range">${v.from||'—'} ~ ${v.to||'현재'} ${a2===null?'':a2?'<span class="pill ok">적용</span>':'<span class="pill no">미적용</span>'}</div><div class="text">${highlight(reflowText(v.text),qRaw)}</div>${renderImage(v.image)}</div>`; }).join('')}</details>`:''}
         <div class="card-toolbar">
-          <button type="button" class="small-action-btn ${fav?'starred':''}" data-toggle-favorite="${escapeHtml(fk)}">${fav?'⭐ 해제':'☆ 추가'}</button>
-          <button type="button" class="small-action-btn" data-copy="${escapeHtml(fk)}">📋 복사</button>
-          <button type="button" class="small-action-btn" data-share="${escapeHtml(fk)}">📤 공유</button>
-          ${histCount(i)>1?`<button type="button" class="small-action-btn" data-history="${escapeHtml(fk)}">🕘 연혁 ${histCount(i)}</button>`:''}
+          <button type="button" class="small-action-btn ${fav?'starred':''}" data-toggle-favorite="${escapeHtml(fk)}">${fav?'즐겨찾기 해제':'즐겨찾기'}</button>
+          <button type="button" class="small-action-btn" data-copy="${escapeHtml(fk)}">복사</button>
+          <button type="button" class="small-action-btn" data-share="${escapeHtml(fk)}">공유</button>
+          ${histCount(i)>1?`<button type="button" class="small-action-btn" data-history="${escapeHtml(fk)}">연혁 ${histCount(i)}</button>`:''}
           <button type="button" class="small-action-btn" data-toggle-collapse="criteria">${criteriaCollapseAll?'펼치기':'접기'}</button>
         </div>
       </div>`;
@@ -677,8 +766,8 @@ function renderStdList(){
     return `<div class="std-item ${stdCollapseAll?'collapsed':''}" data-favorite-key="${escapeHtml(fk)}">
       <div class="std-item-top"><h3 class="std-title">${st?`<span class="selected-title">${highlight(i.title,qRaw)}</span>`:highlight(i.title,qRaw)}${stdAi.active?(stdAiHit.has(i)?'<span class="kw-hit">가장 가까움</span>':'<span class="kw-miss">비슷한 항목</span>'):''}</h3><div class="std-badge">${highlight(i.keyword||'',qRaw)}</div></div>
       <div class="std-preview">${highlight(i.text.slice(0,100)+'…',qRaw)}</div>
-      <div class="std-content">${highlight(i.text||'',qRaw)}</div><div class="std-apply">적용시점: ${i.from||'—'}</div><div class="std-image-wrap">${renderImage(i.image)}</div>
-      <div class="std-card-toolbar"><button type="button" class="small-action-btn ${fav?'starred':''}" data-toggle-std-favorite="${escapeHtml(fk)}">${fav?'⭐ 해제':'☆ 추가'}</button><button type="button" class="small-action-btn" data-toggle-collapse="standard">${stdCollapseAll?'펼치기':'접기'}</button></div>
+      <div class="std-content">${highlight(reflowText(i.text||''),qRaw)}</div><div class="std-apply">적용시점: ${i.from||'—'}</div><div class="std-image-wrap">${renderImage(i.image)}</div>
+      <div class="std-card-toolbar"><button type="button" class="small-action-btn ${fav?'starred':''}" data-toggle-std-favorite="${escapeHtml(fk)}">${fav?'즐겨찾기 해제':'즐겨찾기'}</button><button type="button" class="small-action-btn" data-toggle-collapse="standard">${stdCollapseAll?'펼치기':'접기'}</button></div>
     </div>`;
   }).join("");
 }
@@ -796,7 +885,7 @@ function clearNL(keepDate){
 const AI_ENDPOINT='https://ai-tl.onrender.com/api/aitl-parse';   // 엘리맵 Render 서버(Gemini 키 보관). 주소 바꾸려면 여기만 수정
 async function aiParse(raw,mode){
   const std=mode==='standard';
-  const st=document.getElementById(std?'stdVoiceStatus':'voiceStatus'); if(st) st.textContent='🤖 AI가 문장을 해석하는 중...';
+  const st=document.getElementById(std?'stdVoiceStatus':'voiceStatus'); if(st) st.textContent='AI가 문장을 해석하는 중...';
   try{
     const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),9000);
     const titles=[...new Set((std?STD_DATA:DATA).map(i=>i.title))].slice(0,400);
@@ -857,7 +946,7 @@ function renderNLBar(){
   const show = nl.active || nl.yearRange;
   if(!show){ bar.hidden=true; bar.innerHTML=''; renderExamples(); return; }
   const chips=[];
-  chips.push(`<span class="nl-chip">${curType==='escalator'?'🛗 에스컬레이터':'🛗 엘리베이터'}</span>`);
+  chips.push(`<span class="nl-chip">${curType==='escalator'?'에스컬레이터':'엘리베이터'}</span>`);
   if(nl.keyword) chips.push(`<span class="nl-chip">항목: ${escapeHtml(nl.keyword)}<button type="button" data-nl-clear="all" title="지우기">✕</button></span>`);
   const tl=timeLabel(); if(tl) chips.push(`<span class="nl-chip">${escapeHtml(tl)}<button type="button" data-nl-clear="time" title="시점 해제">✕</button></span>`);
   let note='';
@@ -865,7 +954,7 @@ function renderNLBar(){
     const vis=nlVisible(), by={};
     vis.forEach(i=>{ const k=i.label+'||'+i.title; (by[k]=by[k]||[]).push(i); });
     const multi=Object.values(by).filter(a=>a.length>1).length;
-    if(hasTime() && !nl.showAll && multi) if(nl.ai) note+='🤖 AI가 질문과 가장 가까운 검사항목을 골랐습니다. ';
+    if(hasTime() && !nl.showAll && multi) if(nl.ai) note+='AI가 질문과 가장 가까운 검사항목을 골랐습니다. ';
     if(hasTime() && !nl.showAll && multi) note+='※ 선택한 기간 중 기준이 바뀐 조항이 있어 여러 버전이 함께 표시됩니다. 정확한 날짜를 입력하면 하나로 좁혀집니다. ';
     const miss=vis.filter(i=>!nl.hit.has(i)&&!(nl.sim&&nl.sim.has(i))).length;
     if(miss) note+='※ “키워드 언급 없음” 표시는 같은 조항의 다른 시기 버전입니다(그 시기에는 해당 문구가 없음). ';
@@ -873,7 +962,7 @@ function renderNLBar(){
   const actions=[];
   if(nl.active && hasTime()) actions.push(`<button type="button" class="small-action-btn" data-nl-toggle="1">${nl.showAll?'해당 시점만 보기':'전체 연혁 보기'}</button>`);
   bar.hidden=false;
-  bar.innerHTML=`<div class="nl-head">🎤 이렇게 이해했어요</div><div class="nl-chips">${chips.join('')}</div>${note?`<div class="nl-note">${note}</div>`:''}<div class="nl-actions">${actions.join('')}</div>`;
+  bar.innerHTML=`<div class="nl-head">이렇게 이해했어요</div><div class="nl-chips">${chips.join('')}</div>${note?`<div class="nl-note">${note}</div>`:''}<div class="nl-actions">${actions.join('')}</div>`;
   ex.innerHTML='';
 }
 function renderExamples(){ return; }
@@ -889,7 +978,37 @@ function aiExamplesHtml(mode){
   if(titles.length<3) return '';
   const pick=[titles[Math.floor(titles.length*0.15)],titles[Math.floor(titles.length*0.5)],titles[Math.floor(titles.length*0.8)]];
   const years=['2010년','2015년','2020년'], tn=curType==='escalator'?'에스컬레이터':'엘리베이터';
-  return '<div class="nl-examples"><span class="lbl">이렇게 물어보세요 ›</span>'+pick.map((t,k)=>{ const q=`${tn} ${t} ${years[k]} 기준 알려줘`; return `<button type="button" class="nl-ex" data-nl-example="${escapeHtml(q)}">${escapeHtml(q)}</button>`; }).join('')+'</div>';
+  return '<div class="nl-examples"><span class="lbl">이렇게 물어보세요 ›</span>'+pick.map((t,k)=>{ const q=`${t.startsWith(tn)?'':tn+' '}${t} ${years[k]} 기준 알려줘`; return `<button type="button" class="nl-ex" data-nl-example="${escapeHtml(q)}">${escapeHtml(q)}</button>`; }).join('')+'</div>';
+}
+
+// --- 본문 줄바꿈 정리: PDF 줄 끝에서 끊긴 문장을 이어 붙임 (목록/문단/표는 유지) ---
+let _wordFreq=null,_wfN=-1;
+function buildWordFreq(){
+  _wordFreq=new Map();
+  const src=[].concat(DATA||[],typeof STD_DATA!=='undefined'?STD_DATA:[]);
+  src.forEach(i=>{ (i.text||'').split('\n').forEach(l=>{ const t=l.trim().split(/\s+/); for(let k=1;k<t.length-1;k++){ const w=t[k]; if(w) _wordFreq.set(w,(_wordFreq.get(w)||0)+1); } }); });
+}
+const _reflowCache=new Map();
+const LIST_START=/^(\s*(?:[가-하]\)|\d{1,2}\)|[①-⑳]|[-•·▸※■□○●◦]|비고|주\)|Key|\[|<|〈|➥|▶|그림\s|표\s|\d+(?:\.\d+)+\s|\d+\.\s|[Ⅰ-Ⅹ]\.\d))/;
+function reflowText(text){
+  if(!text) return '';
+  if(_reflowCache.has(text)) return _reflowCache.get(text);
+  const _n=(DATA||[]).length+(typeof STD_DATA!=='undefined'?STD_DATA.length:0); if(!_wordFreq||_wfN!==_n){ buildWordFreq(); _wfN=_n; _reflowCache.clear(); }
+  const lines=text.split('\n'); const out=[];
+  for(let k=0;k<lines.length;k++){
+    let cur=lines[k];
+    while(k+1<lines.length){
+      const nx=lines[k+1], a=cur.trimEnd(), b=nx.trim();
+      if(!b || (a.length<28 && a.trim().length>2) || LIST_START.test(nx) || /[.:;?!]$/.test(a) || /\s{3,}/.test(a) || /\s{3,}/.test(nx)) break;
+      if(/(참조\)|\.\)|한다|된다|있다|없다|이다|아니다|않는다)$/.test(a)) break;
+      // 어절 중간에서 끊겼는지 판단: 이어 붙인 단어가 본문에 있거나, 다음 조각이 한 글자(조사·어미)면 붙임
+      const la=a.split(/\s+/).pop(), fb=b.split(/\s+/)[0];
+      const joined=/[가-힣]$/.test(a)&&/^[가-힣]/.test(b)&&((_wordFreq.get(la+fb)||0)>=1||(fb.length<=1&&(_wordFreq.get(fb)||0)<=2));
+      cur=a+(joined?'':' ')+b; k++;
+    }
+    out.push(cur);
+  }
+  const r=out.join('\n'); _reflowCache.set(text,r); return r;
 }
 function histCount(i){ let n=0; for(const x of DATA) if(x.label===i.label && x.title===i.title) n++; return n; }
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),1600); }
@@ -935,8 +1054,8 @@ document.addEventListener('click',e=>{
   if(hs){
     const i=findByKey(hs.dataset.history); if(!i) return;
     const vers=DATA.filter(x=>x.label===i.label && x.title===i.title).sort((a,b)=>(b.from||'0000').localeCompare(a.from||'0000'));
-    utilTitle.textContent='🕘 연혁 — '+(i.title||'');
-    utilBody.innerHTML=vers.map(v=>{ const cur=appliedFor(v)===true; return `<details class="hist-item ${cur?'cur':''}" ${v===i?'open':''}><summary>${v.from||'—'} ~ ${v.to||'현재'}${cur?' ← 선택 시점':''}</summary><div class="t">${escapeHtml(v.text||'')}</div></details>`; }).join('');
+    utilTitle.textContent='연혁 — '+(i.title||'');
+    utilBody.innerHTML=vers.map(v=>{ const cur=appliedFor(v)===true; return `<details class="hist-item ${cur?'cur':''}" ${v===i?'open':''}><summary>${v.from||'—'} ~ ${v.to||'현재'}${cur?' ← 선택 시점':''}</summary><div class="t">${escapeHtml(reflowText(v.text||''))}</div>${renderImage(v.image)}</details>`; }).join('');
     utilClearBtn.parentElement.style.display='none'; currentUtilType='history'; utilModal.style.display='flex';
   }
 });
@@ -944,7 +1063,7 @@ search.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing){ e.pr
 
 
 // ---- 3장 용어 및 정의 보기 (검사기준 검색 결과와 분리) ----
-const REF_TITLE={term:'📖 용어 및 정의',unit:'📐 단위 및 기호',annex:'📑 표 · 부속서 — 참고자료'};
+const REF_TITLE={term:'용어 및 정의',unit:'단위 및 기호',annex:'표 · 부속서 — 참고자료'};
 function renderRefs(cat,q){
   const nq=norm(q||''), by=new Map();
   REF_DATA[cat].forEach(t=>{ if(!by.has(t.title)) by.set(t.title,[]); by.get(t.title).push(t); });
@@ -954,7 +1073,7 @@ function renderRefs(cat,q){
     vs.sort((a,b)=>(b.from||'0000').localeCompare(a.from||'0000'));
     const cur=dateEl.value?vs.filter(v=>isApplied(dateEl.value,v.from,v.to)):[];
     h+=`<details class="hist-item ${cur.length?'cur':''}" ${(nq&&by.size<4)||by.size===1?'open':''}><summary>${escapeHtml(title)} <span style="color:var(--muted);font-weight:600;font-size:11px">${vs[0].label||''}</span></summary>`+
-      vs.map(v=>`<div style="margin-top:8px"><div class="range">${v.from||'—'} ~ ${v.to||'현재'}${cur.includes(v)?' ← 선택한 건축허가일':''}</div><div class="t">${escapeHtml(v.text||'')}</div>${renderImage(v.image)}</div>`).join('')+`</details>`;
+      vs.map(v=>`<div style="margin-top:8px"><div class="range">${v.from||'—'} ~ ${v.to||'현재'}${cur.includes(v)?' ← 선택한 건축허가일':''}</div><div class="t">${escapeHtml(reflowText(v.text||''))}</div>${renderImage(v.image)}</div>`).join('')+`</details>`;
   });
   return h||'<div class="text-preview" style="display:block">검색 결과가 없습니다.</div>';
 }
@@ -970,8 +1089,8 @@ document.getElementById('refBtns').addEventListener('click',e=>{
 // --- 음성 검색 연결 ---
 document.getElementById('voiceBtn').onclick=()=>openAiPopup('criteria');
 function openAiPopup(mode){
-  utilTitle.textContent='✨ AI 검색';
-  utilBody.innerHTML=`<div class="ai-pop-row"><input id="aiInput" placeholder="키보드로 입력하시려면 클릭하세요" autocomplete="off"><button id="aiGo" type="button" class="small-action-btn">검색</button><button id="aiMicBtn" type="button" class="small-action-btn">🎤 말하기</button></div><div id="aiPopStatus" style="font-size:17px;font-weight:900;color:#ef4444;min-height:24px;margin-bottom:10px;text-align:center"></div>${aiExamplesHtml(mode)}<div class="nl-note">기준 내용은 AI가 만들지 않고 원문 그대로 보여줍니다. AI는 질문을 이해하고 항목을 찾아주는 역할만 합니다.</div>`;
+  utilTitle.textContent='AI 검색';
+  utilBody.innerHTML=`<div class="ai-pop-row"><input id="aiInput" placeholder="키보드로 입력하시려면 클릭하세요" autocomplete="off"><button id="aiGo" type="button" class="small-action-btn">검색</button><button id="aiMicBtn" type="button" class="small-action-btn">말하기</button></div><div id="aiPopStatus" style="font-size:17px;font-weight:900;color:#ef4444;min-height:24px;margin-bottom:10px;text-align:center"></div>${aiExamplesHtml(mode)}<div class="nl-note">기준 내용은 AI가 만들지 않고 원문 그대로 보여줍니다. AI는 질문을 이해하고 항목을 찾아주는 역할만 합니다.</div>`;
   utilClearBtn.parentElement.style.display='none'; currentUtilType='ai'; utilModal.style.display='flex'; history.pushState({aiPop:1},'');
   const inp=document.getElementById('aiInput'), go=()=>{ const v=inp.value.trim(); if(!v) return; if(mode==='standard'){ addRecentSearch('standard',v); closeUtil(); runStdAI(v); } else { addRecentSearch('criteria',v); closeUtil(); runNL(v); } };
   document.getElementById('aiGo').onclick=go; inp.onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); go(); } };
@@ -986,6 +1105,59 @@ const bTop=document.getElementById('backToTopBtn');
 window.onscroll=()=>bTop.style.display=(window.scrollY>250&&document.querySelector('.tab-content.active'))?'block':'none';
 bTop.onclick=()=>{ const t=document.querySelector('.tab-content.active')?.id==='standard'?document.getElementById('stdSearch'):document.getElementById('search'); if(t){t.scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>t.focus(),350);} };
 
+
+// 첫 방문 안내 (한 번만)
+/* 하단 고정 검색바: 키보드가 올라오면 그 위로 */
+(function(){ const vv=window.visualViewport; if(!vv) return;
+  const f=()=>{ const kb=Math.max(0, window.innerHeight - vv.height - vv.offsetTop); document.documentElement.style.setProperty('--kb', kb+'px'); };
+  vv.addEventListener('resize',f); vv.addEventListener('scroll',f); f(); })();
+/* 엔터(검색) 시 결과 위치로 이동 (모바일) */
+(function(){ const go=(id)=>{ if(window.innerWidth>900) return; const el=document.getElementById(id); if(!el) return; setTimeout(()=>{ try{ document.activeElement&&document.activeElement.blur(); }catch(_){} el.scrollIntoView({behavior:'smooth',block:'start'}); },80); };
+  const a=document.getElementById('search'), b=document.getElementById('stdSearch');
+  a&&a.addEventListener('keydown',e=>{ if(e.key==='Enter') go('results'); });
+  b&&b.addEventListener('keydown',e=>{ if(e.key==='Enter') go('stdList'); }); })();
+
+/* 사용 투어 */
+(function(){
+  const $=id=>document.getElementById(id);
+  const steps=[
+    {sel:'#date', t:'1. 건축허가일', d:'건축허가일을 넣으면 각 기준이 “적용” 또는 “미적용”으로 자동 판단됩니다.', tab:'criteria'},
+    {sel:'#typeSwitch', t:'2. 승강기 종류', d:'엘리베이터와 에스컬레이터 중 먼저 고르세요. 종류마다 검사기준이 따로 표시됩니다.', tab:'criteria'},
+    {sel:'#topics', t:'3. 검사항목 선택', d:'보고 싶은 검사항목을 체크하면 그 기준만 아래 결과에 나옵니다. 여러 개를 함께 고를 수 있어요.', tab:'criteria'},
+    {sel:'#dockCriteria', t:'4. 검색 · AI 검색', d:'단어로 검색하거나, [AI 검색]으로 “기어오름방지장치 2015년 기준”처럼 문장으로 물으세요. 마이크로 말해도 됩니다.', tab:'criteria'},
+    {sel:'.font-controls', t:'5. 도구 버튼', d:'최근 검색어, 즐겨찾기, 적용 기준만 보기, 내용 접기, 밝게/어둡게, 글자 크기를 바꿀 수 있어요.', tab:'criteria'},
+    {sel:'.tab-buttons', t:'6. 표준화자료', d:'[표준화자료] 탭에서는 검사 시 참고하는 표준화자료를 같은 방식으로 검색할 수 있어요.', tab:'criteria'}
+  ];
+  let i=0, root, hole, card;
+  function build(){
+    root=document.createElement('div'); root.id='tour';
+    root.innerHTML='<div id="tourHole"></div><div id="tourCard" role="dialog" aria-modal="true"><h3></h3><p></p><div class="tour-foot"><button type="button" class="skip" id="tourSkip">건너뛰기</button><span class="tour-step"></span><button type="button" id="tourPrev">이전</button><button type="button" class="primary" id="tourNext">다음</button></div></div>';
+    document.body.appendChild(root); hole=$('tourHole'); card=$('tourCard');
+    $('tourSkip').onclick=end; $('tourPrev').onclick=()=>go(i-1); $('tourNext').onclick=()=>{ i>=visible().length-1?end():go(i+1); };
+    window.addEventListener('resize',()=>root.classList.contains('on')&&place());
+    document.addEventListener('keydown',e=>{ if(root.classList.contains('on')&&e.key==='Escape') end(); });
+  }
+  function target(st){ const el=document.querySelector(st.sel); return (el&&el.getClientRects().length)?el:null; }
+  function visible(){ return steps.filter(st=>target(st)); }
+  function go(n){ const v=visible(); if(n<0||n>=v.length) return; i=n; const el=target(v[i]);
+    const r=el.getBoundingClientRect(); const fixedEl=getComputedStyle(el).position==='fixed';
+    if(!fixedEl && (r.top<90 || r.bottom>window.innerHeight-160)) el.scrollIntoView({block:'center'});
+    setTimeout(place,260); place(); }
+  function place(){ const v=visible(); const st=v[i]; if(!st) return; const el=target(st); if(!el) return;
+    const r=el.getBoundingClientRect(), pad=6;
+    hole.style.left=(r.left-pad)+'px'; hole.style.top=(r.top-pad)+'px'; hole.style.width=(r.width+pad*2)+'px'; hole.style.height=(r.height+pad*2)+'px';
+    card.querySelector('h3').textContent=st.t; card.querySelector('p').textContent=st.d;
+    card.querySelector('.tour-step').textContent=(i+1)+' / '+v.length;
+    $('tourPrev').style.visibility=i?'visible':'hidden'; $('tourNext').textContent=(i>=v.length-1)?'시작하기':'다음';
+    const ch=card.offsetHeight, vh=window.innerHeight; let top;
+    if(r.bottom+pad+ch+12<vh-4) top=r.bottom+pad+10; else top=Math.max(8,r.top-pad-ch-10);
+    card.style.top=Math.min(Math.max(8,top),vh-ch-8)+'px'; }
+  function end(){ root.classList.remove('on'); try{ localStorage.setItem('aitl_tour','1'); localStorage.setItem('aitl_ai_hint','1'); }catch(_){}; window.scrollTo({top:0,behavior:'smooth'}); }
+  function start(){ if(!root) build(); const c=document.querySelector('.tab-btn[data-tab="criteria"]'); if(c&&!c.classList.contains('active')) c.click(); window.scrollTo(0,0); root.classList.add('on'); setTimeout(()=>go(0),120); }
+  $('tourBtn')&&($('tourBtn').onclick=start);
+  window.startAitlTour=start;
+  try{ if(!localStorage.getItem('aitl_tour') && !localStorage.getItem('aitl_ai_hint')) setTimeout(start,1200); }catch(_){}
+})();
 </script>
 </body>
 </html>
